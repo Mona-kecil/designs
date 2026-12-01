@@ -12,15 +12,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Check every design that ships a contrast script
-        run: |
-          status=0
-          for script in */scripts/check_contrast.py; do
-            echo "::group::$script"
-            python3 "$script" || status=1
-            echo "::endgroup::"
-          done
-          exit $status
+      - name: Check every component against the contract
+        run: python3 scripts/check.py
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -31,6 +24,9 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Render every template in every style
+        working-directory: site
+        run: node scripts/render-check.mjs
 
   deploy:
     needs: check

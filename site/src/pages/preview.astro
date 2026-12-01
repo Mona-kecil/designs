@@ -1,0 +1,115 @@
+---
+import '../styles/base.css';
+import { presets, scopedCss } from '../lib/catalog';
+import { AFFECTS, TEMPLATES } from '../lib/affects';
+import Dashboard from '../templates/Dashboard.astro';
+import Landing from '../templates/Landing.astro';
+import Settings from '../templates/Settings.astro';
+import Article from '../templates/Article.astro';
+import Components from '../templates/Components.astro';
+
+// Same markup for every style, like a zen garden: the style's CSS decides the look.
+const start = presets.find((p) => p.name === 'monotone-bento') ?? presets[0]!;
+const templates = TEMPLATES.map(([name]) => name);
+---
+
+<!doctype html>
+<html lang="en" data-style={start.style} data-color={start.color} data-font={start.font}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Preview</title>
+    <link rel="icon" href="data:," />
+    <style is:inline set:html={scopedCss()}></style>
+    <script is:inline define:vars={{ affects: AFFECTS, templates }}>
+      // The mixer drives this page with postMessage; a URL query sets the first state.
+      const root = document.documentElement;
+      const params = new URLSearchParams(location.search);
+      let applied = [];
+
+      function apply(mix) {
+        root.dataset.style = mix.style;
+        root.dataset.color = mix.color;
+        root.dataset.font = mix.font;
+        for (const token of applied) root.style.removeProperty(token);
+        applied = Object.keys(mix.overrides ?? {});
+        for (const token of applied) root.style.setProperty(token, mix.overrides[token]);
+        if (mix.theme === 'light' || mix.theme === 'dark') root.dataset.theme = mix.theme;
+        else delete root.dataset.theme;
+        document.title = mix.title ?? 'Preview';
+        const template = templates.includes(mix.template) ? mix.template : templates[0];
+        document.querySelectorAll('[data-template]').forEach((t) => (t.hidden = t.dataset.template !== template));
+        requestAnimationFrame(reportContrast);
+      }
+
+      function highlight(key) {
+        document.querySelectorAll('[data-highlight]').forEach((el) => el.removeAttribute('data-highlight'));
+        const page = document.querySelector('[data-template]:not([hidden])');
+        if (key && affects[key] && page) page.querySelectorAll(affects[key]).forEach((el) => el.setAttribute('data-highlight', ''));
+      }
+
+      // Contrast of the colors as rendered right now, in the current theme.
+      function reportContrast() {
+        if (parent === window) return;
+        const probe = document.createElement('div');
+        document.body.append(probe);
+        const read = (token) => {
+          probe.style.color = `var(${token})`;
+          return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        };
+        const lum = (rgb) => {
+          const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => {
+          const [hi, lo] = [lum(read(a)), lum(read(b))].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const pairs = [
+          ['Text', ratio('--text', '--surface'), 4.5],
+          ['Muted', ratio('--muted', '--surface'), 4.5],
+          ['Button', ratio('--on-accent', '--accent'), 4.5],
+        ];
+        probe.remove();
+        parent.postMessage({ type: 'contrast', pairs }, location.origin);
+      }
+
+      if (params.has('embed')) root.dataset.embed = '';
+      const initial = {
+        style: params.get('style') ?? root.dataset.style,
+        color: params.get('color') ?? root.dataset.color,
+        font: params.get('font') ?? root.dataset.font,
+        theme: params.get('theme') ?? 'system',
+        template: params.get('template') ?? templates[0],
+        title: params.get('title') ?? undefined,
+        overrides: {},
+      };
+      addEventListener('message', (e) => {
+        if (e.origin !== location.origin) return;
+        if (e.data?.type === 'mix') apply(e.data.mix);
+        if (e.data?.type === 'highlight') highlight(e.data.key);
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => reportContrast());
+      document.addEventListener('DOMContentLoaded', () => {
+        apply(initial);
+        parent.postMessage({ type: 'ready' }, location.origin);
+      });
+      // Make the sample controls feel alive.
+      document.addEventListener('click', (e) => {
+        const toggle = e.target.closest('[role="switch"]');
+        if (toggle) toggle.setAttribute('aria-checked', String(toggle.getAttribute('aria-checked') !== 'true'));
+        const option = e.target.closest('.segmented button');
+        if (option) option.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === option)));
+        if (e.target.closest('a[href="#"]')) e.preventDefault();
+      });
+    </script>
+  </head>
+  <body>
+    <Dashboard />
+    <Landing />
+    <Settings />
+    <Article />
+    <Components />
+  </body>
+</html>

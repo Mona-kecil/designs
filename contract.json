@@ -1,0 +1,19 @@
+{
+  "color": ["--bg", "--surface", "--surface-2", "--border", "--outline", "--text", "--muted", "--accent", "--on-accent"],
+  "font": ["--font-heading", "--font-body", "--font-ui", "--font-mono", "--heading-weight", "--heading-tracking"],
+  "fontRoles": {
+    "heading": ["--font-heading", "--heading-weight", "--heading-tracking"],
+    "body": ["--font-body"],
+    "ui": ["--font-ui"],
+    "mono": ["--font-mono"]
+  },
+  "knobs": {
+    "--text-base": { "owner": "font", "group": "type", "label": "Base size", "min": 13, "max": 20, "step": 1, "unit": "px" },
+    "--scale-ratio": { "owner": "font", "group": "type", "label": "Scale", "min": 1.05, "max": 1.5, "step": 0.01, "unit": "" },
+    "--radius-container": { "owner": "style", "group": "shape", "label": "Container radius", "min": 0, "max": 40, "step": 1, "unit": "px" },
+    "--radius-control": { "owner": "style", "group": "shape", "label": "Control radius", "min": 0, "max": 20, "step": 1, "unit": "px" },
+    "--border-width": { "owner": "style", "group": "shape", "label": "Border width", "min": 0, "max": 6, "step": 1, "unit": "px" },
+    "--gap": { "owner": "style", "group": "spacing", "label": "Gap", "min": 0, "max": 40, "step": 1, "unit": "px" },
+    "--pad": { "owner": "style", "group": "spacing", "label": "Padding", "min": 8, "max": 48, "step": 1, "unit": "px" }
+  }
+}

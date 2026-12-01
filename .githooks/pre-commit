@@ -1,0 +1,33 @@
+#!/bin/sh
+# Design checks before every commit.
+# Blocks only on hard breaks (token contract, contrast, build, sideways scroll); design judgment only warns.
+# Skip the Claude review with SKIP_DESIGN_REVIEW=1.
+root=$(git rev-parse --show-toplevel)
+
+python3 "$root/scripts/check.py" || exit 1
+
+changed=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(site/src/|styles/|colors/|fonts/|presets/|contract.json)' || true)
+[ -z "$changed" ] && exit 0
+
+cd "$root/site" || exit 1
+if [ ! -d node_modules ]; then
+  echo "warn  site checks skipped: run npm install in site/"
+  exit 0
+fi
+
+log=$(mktemp)
+if ! npm run --silent build >"$log" 2>&1; then
+  tail -30 "$log"
+  echo "FAIL  site build"
+  exit 1
+fi
+
+shots="$root/site/.design-review"
+rm -rf "$shots"
+node scripts/render-check.mjs --shots "$shots" || exit 1
+
+[ -n "$SKIP_DESIGN_REVIEW" ] && exit 0
+command -v claude >/dev/null 2>&1 || { echo "warn  design review skipped: claude not installed"; exit 0; }
+# shellcheck disable=SC2086
+node scripts/design-review.mjs "$shots" $changed
+exit 0
