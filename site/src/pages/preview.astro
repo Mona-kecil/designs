@@ -1,10 +1,16 @@
 ---
-import '../styles/specimen.css';
-import { contract, presets, scopedCss } from '../lib/catalog';
+import '../styles/base.css';
+import { presets, scopedCss } from '../lib/catalog';
+import { AFFECTS, TEMPLATES } from '../lib/affects';
+import Dashboard from '../templates/Dashboard.astro';
+import Landing from '../templates/Landing.astro';
+import Settings from '../templates/Settings.astro';
+import Article from '../templates/Article.astro';
+import Components from '../templates/Components.astro';
 
 // Same markup for every style, like a zen garden: the style's CSS decides the look.
 const start = presets.find((p) => p.name === 'monotone-bento') ?? presets[0]!;
-const knobs = Object.keys(contract.knobs);
+const templates = TEMPLATES.map(([name]) => name);
 ---
 
 <!doctype html>
@@ -16,149 +22,94 @@ const knobs = Object.keys(contract.knobs);
     <title>Preview</title>
     <link rel="icon" href="data:," />
     <style is:inline set:html={scopedCss()}></style>
-    <script is:inline define:vars={{ knobs, startTitle: start.title }}>
+    <script is:inline define:vars={{ affects: AFFECTS, templates }}>
+      // The mixer drives this page with postMessage; a URL query sets the first state.
       const root = document.documentElement;
       const params = new URLSearchParams(location.search);
-      let storedTheme = null;
-      try {
-        storedTheme = localStorage.getItem('theme');
-      } catch {}
+      let applied = [];
 
-      window.applyMix = (mix) => {
+      function apply(mix) {
         root.dataset.style = mix.style;
         root.dataset.color = mix.color;
         root.dataset.font = mix.font;
-        for (const knob of knobs) {
-          if (mix.knobs?.[knob]) root.style.setProperty(knob, mix.knobs[knob]);
-          else root.style.removeProperty(knob);
-        }
+        for (const token of applied) root.style.removeProperty(token);
+        applied = Object.keys(mix.overrides ?? {});
+        for (const token of applied) root.style.setProperty(token, mix.overrides[token]);
         if (mix.theme === 'light' || mix.theme === 'dark') root.dataset.theme = mix.theme;
         else delete root.dataset.theme;
-        document.title = mix.title;
-        const heading = document.querySelector('[data-mix-title]');
-        if (heading) heading.textContent = mix.title;
-        document.querySelectorAll('[data-set-theme]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b.dataset.setTheme === (root.dataset.theme ?? 'system')));
-        });
-      };
+        document.title = mix.title ?? 'Preview';
+        const template = templates.includes(mix.template) ? mix.template : templates[0];
+        document.querySelectorAll('[data-template]').forEach((t) => (t.hidden = t.dataset.template !== template));
+        requestAnimationFrame(reportContrast);
+      }
+
+      function highlight(key) {
+        document.querySelectorAll('[data-highlight]').forEach((el) => el.removeAttribute('data-highlight'));
+        const page = document.querySelector('[data-template]:not([hidden])');
+        if (key && affects[key] && page) page.querySelectorAll(affects[key]).forEach((el) => el.setAttribute('data-highlight', ''));
+      }
+
+      // Contrast of the colors as rendered right now, in the current theme.
+      function reportContrast() {
+        if (parent === window) return;
+        const probe = document.createElement('div');
+        document.body.append(probe);
+        const read = (token) => {
+          probe.style.color = `var(${token})`;
+          return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        };
+        const lum = (rgb) => {
+          const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => {
+          const [hi, lo] = [lum(read(a)), lum(read(b))].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const pairs = [
+          ['Text', ratio('--text', '--surface'), 4.5],
+          ['Muted', ratio('--muted', '--surface'), 4.5],
+          ['Button', ratio('--on-accent', '--accent'), 4.5],
+        ];
+        probe.remove();
+        parent.postMessage({ type: 'contrast', pairs }, location.origin);
+      }
 
       if (params.has('embed')) root.dataset.embed = '';
       const initial = {
         style: params.get('style') ?? root.dataset.style,
         color: params.get('color') ?? root.dataset.color,
         font: params.get('font') ?? root.dataset.font,
-        knobs: Object.fromEntries(knobs.filter((k) => params.has(k.slice(2))).map((k) => [k, params.get(k.slice(2))])),
-        theme: params.get('theme') ?? storedTheme ?? 'system',
-        title: params.get('title') ?? startTitle,
+        theme: params.get('theme') ?? 'system',
+        template: params.get('template') ?? templates[0],
+        title: params.get('title') ?? undefined,
+        overrides: {},
       };
-      window.currentMix = initial;
-      root.dataset.style = initial.style;
-      root.dataset.color = initial.color;
-      root.dataset.font = initial.font;
-      if (initial.theme === 'light' || initial.theme === 'dark') root.dataset.theme = initial.theme;
-      for (const [knob, value] of Object.entries(initial.knobs)) root.style.setProperty(knob, value);
-
       addEventListener('message', (e) => {
-        if (e.origin === location.origin && e.data?.type === 'mix') {
-          window.currentMix = e.data.mix;
-          window.applyMix(e.data.mix);
-        }
+        if (e.origin !== location.origin) return;
+        if (e.data?.type === 'mix') apply(e.data.mix);
+        if (e.data?.type === 'highlight') highlight(e.data.key);
       });
-      document.addEventListener('DOMContentLoaded', () => window.applyMix(window.currentMix));
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => reportContrast());
+      document.addEventListener('DOMContentLoaded', () => {
+        apply(initial);
+        parent.postMessage({ type: 'ready' }, location.origin);
+      });
+      // Make the sample controls feel alive.
       document.addEventListener('click', (e) => {
+        const toggle = e.target.closest('[role="switch"]');
+        if (toggle) toggle.setAttribute('aria-checked', String(toggle.getAttribute('aria-checked') !== 'true'));
         const option = e.target.closest('.segmented button');
-        if (!option) return;
-        if (option.dataset.setTheme) {
-          const theme = option.dataset.setTheme;
-          try {
-            if (theme === 'system') localStorage.removeItem('theme');
-            else localStorage.setItem('theme', theme);
-          } catch {}
-          window.currentMix = { ...window.currentMix, theme };
-          window.applyMix(window.currentMix);
-          return;
-        }
-        option.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === option)));
+        if (option) option.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === option)));
+        if (e.target.closest('a[href="#"]')) e.preventDefault();
       });
     </script>
   </head>
   <body>
-    <main class="page">
-      <header class="page-head">
-        <h1 data-mix-title>{start.title}</h1>
-        <div class="segmented theme-switch" role="group" aria-label="Theme">
-          <button type="button" data-set-theme="system" aria-label="System theme">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
-          </button>
-          <button type="button" data-set-theme="light" aria-label="Light theme">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
-          </button>
-          <button type="button" data-set-theme="dark" aria-label="Dark theme">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
-          </button>
-        </div>
-      </header>
-
-      <div class="layout">
-        <section class="block block--feature">
-          <h2>Surfaces</h2>
-          <div class="swatches">
-            <div class="swatch" style="background: var(--bg)">bg</div>
-            <div class="swatch" style="background: var(--surface)">surface</div>
-            <div class="swatch" style="background: var(--surface-2)">surface-2</div>
-            <div class="swatch" style="background: var(--border)">border</div>
-            <div class="swatch swatch--on-text" style="background: var(--text)">text</div>
-            <div class="swatch swatch--on-accent" style="background: var(--accent)">accent</div>
-          </div>
-        </section>
-
-        <section class="block">
-          <h2>Ink</h2>
-          <div class="ink">
-            <span>Text</span>
-            <span class="muted">Muted</span>
-          </div>
-        </section>
-
-        <section class="block">
-          <h2>Type</h2>
-          <p class="display">Aa</p>
-          <p class="muted">The quick brown fox jumps over the lazy dog.</p>
-        </section>
-
-        <section class="block block--wide">
-          <h2>Controls</h2>
-          <div class="row">
-            <button type="button" class="button button--primary">Save</button>
-            <button type="button" class="button">Cancel</button>
-            <div class="segmented" role="group" aria-label="Range">
-              <button type="button" aria-pressed="false">Day</button>
-              <button type="button" aria-pressed="true">Week</button>
-              <button type="button" aria-pressed="false">Month</button>
-            </div>
-          </div>
-          <input class="input" type="search" placeholder="Search" aria-label="Search" />
-        </section>
-
-        <section class="block block--wide">
-          <h2>List</h2>
-          <ul class="list">
-            <li><span>Notifications</span><span class="muted">On</span></li>
-            <li><span>Sync</span><span class="muted">Every hour</span></li>
-            <li><span>Language</span><span class="muted">English</span></li>
-            <li><span>Storage</span><span class="muted">2.4 GB</span></li>
-          </ul>
-        </section>
-
-        <section class="block block--wide reading">
-          <h2>Reading</h2>
-          <p>
-            Morning light came through the kitchen window and settled on the table, where the coffee had already gone cold. She
-            opened the notebook to a clean page, wrote the date in the corner, and ran <code>git pull</code> before anything else.
-          </p>
-          <p class="muted">By noon the list had shrunk to two lines, and the rain had started.</p>
-        </section>
-      </div>
-    </main>
+    <Dashboard />
+    <Landing />
+    <Settings />
+    <Article />
+    <Components />
   </body>
 </html>

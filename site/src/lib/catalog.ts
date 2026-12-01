@@ -1,5 +1,4 @@
-import contract from '../../../contract.json';
-import { formatTokens } from './format';
+import { contract, formatTokens, type Mix, type Parts } from './format';
 
 // Every component lives at <kind>/<name>/ in the repo root; presets at presets/<name>.json.
 const files = import.meta.glob<string>(['../../../styles/*/*', '../../../colors/*/*', '../../../fonts/*/*'], {
@@ -25,8 +24,8 @@ export type Component = {
   declarations: [string, string][]; // tokens.css, in order
 };
 
-type PresetFile = { title: string; style: string; color: string; font: string; knobs?: Record<string, string> };
-export type Preset = PresetFile & { name: string; knobs: Record<string, string> };
+type PresetFile = Omit<Mix, 'roles' | 'knobs'> & { title: string } & Partial<Pick<Mix, 'roles' | 'knobs'>>;
+export type Preset = Mix & { name: string; title: string };
 
 function describe(readme: string) {
   const title = readme.match(/^# (.+)$/m)?.[1]?.trim();
@@ -62,7 +61,12 @@ export const find = (kind: Kind, name: string) => {
 };
 
 export const presets: Preset[] = Object.entries(presetFiles)
-  .map(([path, data]) => ({ ...data, knobs: data.knobs ?? {}, name: path.slice(path.lastIndexOf('/') + 1, -'.json'.length) }))
+  .map(([path, data]) => ({
+    ...data,
+    roles: data.roles ?? {},
+    knobs: data.knobs ?? {},
+    name: path.slice(path.lastIndexOf('/') + 1, -'.json'.length),
+  }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 /** Component CSS scoped to [data-style], [data-color], or [data-font], so one page can switch between them. */
@@ -78,6 +82,9 @@ export function scopedCss(kinds: readonly Kind[] = KINDS) {
     .join('\n');
 }
 
-/** One combination's tokens as a single :root block, with knob overrides applied. */
-export const resolvedTokens = (mix: { style: string; color: string; font: string; knobs: Record<string, string> }) =>
-  formatTokens([find('colors', mix.color), find('fonts', mix.font), find('styles', mix.style)], mix.knobs);
+/** What the mix model needs from each component. */
+export const parts: Parts = Object.fromEntries(
+  components.map((c) => [`${c.kind}:${c.name}`, { kind: c.kind, name: c.name, title: c.title, declarations: c.declarations }]),
+);
+
+export const resolvedTokens = (mix: Mix) => formatTokens(parts, mix);

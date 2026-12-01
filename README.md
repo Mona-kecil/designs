@@ -18,8 +18,8 @@ Live at [design.monosodiums.com](https://design.monosodiums.com): a mixer with a
 [`contract.json`](contract.json) lists the names every part agrees on.
 
 - **Color roles:** `--bg`, `--surface`, `--surface-2`, `--border`, `--outline`, `--text`, `--muted`, `--accent`, `--on-accent`. A color theme maps each role to a shade for light and dark, and may define any number of palette shades beside them (monotone has 13).
-- **Font tokens:** `--font-sans`, `--font-heading`, `--font-mono`, `--heading-weight`, `--heading-tracking`.
-- **Knobs:** `--radius`, `--gap`, `--pad`, `--border-width`, in px.
+- **Font roles:** heading (`--font-heading`, `--heading-weight`, `--heading-tracking`), body (`--font-body`), interface (`--font-ui`), and code (`--font-mono`). Values are literal, so any role can come from another font.
+- **Knobs:** `--radius-container`, `--radius-control`, `--border-width`, `--gap`, `--pad` (set by the style), and `--text-base`, `--scale-ratio` (set by the font). Headings grow from the base by the ratio.
 
 Styles use only these names, never literal colors or font families. That's what lets any color and font drop into any style.
 
@@ -27,10 +27,10 @@ Styles use only these names, never literal colors or font families. That's what 
 
 | Part | Folder | Files |
 |---|---|---|
-| Style | `styles/<name>/` | `README.md` (rules), `tokens.css` (knob defaults), `style.css` (one example build) |
+| Style | `styles/<name>/` | `README.md` (rules), `tokens.css` (shape and spacing knobs), `style.css` (one example build) |
 | Color | `colors/<name>/` | `README.md`, `tokens.css` (roles, plus any palette) |
-| Font | `fonts/<name>/` | `README.md`, `tokens.css` |
-| Preset | `presets/<name>.json` | `{ "title", "style", "color", "font", "knobs"? }` |
+| Font | `fonts/<name>/` | `README.md`, `tokens.css` (roles, plus base size and scale) |
+| Preset | `presets/<name>.json` | `{ "title", "style", "color", "font", "roles"?, "knobs"? }` |
 
 `python3 scripts/check.py` checks every part against the contract and every color theme for contrast (text 4.5:1 on every surface, in light and dark), and says what to fix. CI runs it on every push. A new part shows up on the site on its own.
 

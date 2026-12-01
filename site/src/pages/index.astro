@@ -1,23 +1,19 @@
 ---
-import { contract, ofKind, presets, scopedCss } from '../lib/catalog';
+import { contract, ofKind, parts, presets, scopedCss } from '../lib/catalog';
+import { ROLES } from '../lib/format';
+import { TEMPLATES } from '../lib/affects';
 
 const start = presets.find((p) => p.name === 'monotone-bento') ?? presets[0]!;
-const groups = [
-  { key: 'style', label: 'Style', items: ofKind('styles') },
-  { key: 'color', label: 'Color', items: ofKind('colors') },
-  { key: 'font', label: 'Font', items: ofKind('fonts') },
-] as const;
-const knobs = Object.entries(contract.knobs).map(([name, spec]) => ({ name, label: name.slice(2).replace('-', ' '), ...spec }));
-
-const data = {
-  presets,
-  knobs: Object.keys(contract.knobs),
-  titles: Object.fromEntries(groups.flatMap((g) => g.items.map((c) => [`${g.key}:${c.name}`, c.title]))),
-  parts: Object.fromEntries(
-    groups.flatMap((g) => g.items.map((c) => [`${g.key}:${c.name}`, { kind: c.kind, name: c.name, declarations: c.declarations }])),
-  ),
-};
-const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: start.color, font: start.font, title: start.title });
+const styles = ofKind('styles');
+const colors = ofKind('colors');
+const fonts = ofKind('fonts');
+const knobsIn = (group: string) =>
+  Object.entries(contract.knobs)
+    .filter(([, spec]) => spec.group === group)
+    .map(([name, spec]) => ({ name, ...spec }));
+const roleLabels: Record<string, string> = { heading: 'Heading', body: 'Body', ui: 'Interface', mono: 'Code' };
+const data = { parts, presets };
+const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: start.color, font: start.font });
 ---
 
 <!doctype html>
@@ -39,176 +35,271 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
   <body>
     <div class="app">
       <aside class="panel" aria-label="Mixer">
-        <h1>Designs</h1>
+        <header class="panel-head">
+          <h1>Designs</h1>
+          <p class="mix-title" data-mix-title>{start.title}</p>
+        </header>
 
-        <fieldset>
-          <legend>Preset</legend>
-          <div class="chips">
+        <section class="group">
+          <h2>Preset</h2>
+          <div class="options">
             {presets.map((p) => <button type="button" data-preset={p.name} aria-pressed={p.name === start.name ? 'true' : 'false'}>{p.title}</button>)}
           </div>
-        </fieldset>
+        </section>
 
-        {
-          groups.map((g) => (
-            <fieldset>
-              <legend>{g.label}</legend>
-              <div class="options">
-                {g.items.map((c) => (
-                  <button type="button" data-pick={g.key} data-name={c.name} aria-pressed={start[g.key] === c.name ? 'true' : 'false'} title={c.summary}>
-                    {g.key === 'color' && (
-                      <span class="dots" data-color={c.name} aria-hidden="true">
-                        <i style="background: var(--bg)" />
-                        <i style="background: var(--surface)" />
-                        <i style="background: var(--accent)" />
-                      </span>
-                    )}
-                    <span data-font={g.key === 'font' ? c.name : undefined} class={g.key === 'font' ? 'font-name' : undefined}>
-                      {c.title}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          ))
-        }
-
-        <fieldset>
-          <legend>Knobs</legend>
-          <div class="knobs">
+        <section class="group">
+          <h2>Style</h2>
+          <div class="options">
             {
-              knobs.map((k) => (
-                <label class="knob">
-                  <span>{k.label}</span>
-                  <input type="range" data-knob={k.name} min={k.min} max={k.max} step="1" />
-                  <output data-knob-value={k.name} />
-                </label>
+              styles.map((c) => (
+                <button type="button" data-pick="style" data-name={c.name} title={c.summary} aria-pressed={c.name === start.style ? 'true' : 'false'}>
+                  {c.title}
+                </button>
               ))
             }
           </div>
-          <button type="button" class="reset" data-reset>Reset knobs</button>
-        </fieldset>
+        </section>
 
-        <fieldset>
-          <legend>Theme</legend>
-          <div class="options" role="group" aria-label="Theme">
-            <button type="button" data-theme-pick="system">System</button>
-            <button type="button" data-theme-pick="light">Light</button>
-            <button type="button" data-theme-pick="dark">Dark</button>
+        <section class="group">
+          <h2>Color</h2>
+          <div class="options">
+            {
+              colors.map((c) => (
+                <button type="button" data-pick="color" data-name={c.name} title={c.summary} aria-pressed={c.name === start.color ? 'true' : 'false'}>
+                  <span class="dots" data-color={c.name} aria-hidden="true">
+                    <i style="background: var(--bg)" />
+                    <i style="background: var(--surface)" />
+                    <i style="background: var(--accent)" />
+                  </span>
+                  {c.title}
+                </button>
+              ))
+            }
           </div>
-        </fieldset>
+          <p class="contrast" data-contrast aria-live="polite"></p>
+        </section>
 
-        <fieldset>
-          <legend>Tokens</legend>
+        <details class="group" open>
+          <summary><h2>Typography</h2></summary>
+          <div class="options">
+            {
+              fonts.map((c) => (
+                <button type="button" data-pick="font" data-name={c.name} title={c.summary} aria-pressed={c.name === start.font ? 'true' : 'false'}>
+                  <span data-font={c.name} class="font-name">{c.title}</span>
+                </button>
+              ))
+            }
+          </div>
+          {
+            knobsIn('type').map((k) => (
+              <div class="knob" data-affects={k.name}>
+                <label for={`knob${k.name}`}>{k.label}</label>
+                <input id={`knob${k.name}`} type="range" data-knob={k.name} min={k.min} max={k.max} step={k.step} />
+                <output data-knob-value={k.name} />
+                <button type="button" class="undo" data-undo={k.name} aria-label={`Reset ${k.label}`} hidden>↺</button>
+              </div>
+            ))
+          }
+          <details class="sub">
+            <summary>Per role</summary>
+            {
+              ROLES.map((role) => (
+                <div class="knob" data-affects={`role:${role}`}>
+                  <label for={`role-${role}`}>{roleLabels[role]}</label>
+                  <select id={`role-${role}`} data-role={role}>
+                    <option value="">Pairing</option>
+                    {fonts.map((c) => <option value={c.name}>{c.title}</option>)}
+                  </select>
+                  <span />
+                  <button type="button" class="undo" data-undo-role={role} aria-label={`Reset ${roleLabels[role]} font`} hidden>↺</button>
+                </div>
+              ))
+            }
+          </details>
+        </details>
+
+        {
+          [
+            ['shape', 'Shape'],
+            ['spacing', 'Spacing'],
+          ].map(([group, label]) => (
+            <details class="group" open>
+              <summary><h2>{label}</h2></summary>
+              {knobsIn(group!).map((k) => (
+                <div class="knob" data-affects={k.name}>
+                  <label for={`knob${k.name}`}>{k.label}</label>
+                  <input id={`knob${k.name}`} type="range" data-knob={k.name} min={k.min} max={k.max} step={k.step} />
+                  <output data-knob-value={k.name} />
+                  <button type="button" class="undo" data-undo={k.name} aria-label={`Reset ${k.label}`} hidden>↺</button>
+                </div>
+              ))}
+            </details>
+          ))
+        }
+
+        <details class="group" open>
+          <summary><h2>Tokens</h2></summary>
           <pre class="tokens" data-tokens></pre>
           <div class="actions">
-            <button type="button" class="copy" data-copy>Copy</button>
+            <button type="button" class="action" data-copy>Copy</button>
             <span class="rules">
-              Rules:
-              <a data-rules="style" href="#">style</a> ·
-              <a data-rules="color" href="#">color</a> ·
-              <a data-rules="font" href="#">font</a>
+              Rules:{' '}<a data-rules="style" href="#">style</a>{' · '}<a data-rules="color" href="#">color</a>{' · '}<a data-rules="font" href="#">font</a>
             </span>
           </div>
-        </fieldset>
+        </details>
       </aside>
 
       <main class="stage">
-        <iframe src={`/preview/?${startQuery}`} title="Preview" data-preview></iframe>
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="Template">
+            {TEMPLATES.map(([name, label], i) => <button type="button" role="tab" data-template={name} aria-selected={i === 0 ? 'true' : 'false'}>{label}</button>)}
+          </div>
+          <div class="tools">
+            <div class="segmented" role="group" aria-label="Viewport">
+              <button type="button" data-viewport="desktop" aria-label="Desktop" aria-pressed="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+              </button>
+              <button type="button" data-viewport="tablet" aria-label="Tablet" aria-pressed="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M11 18h2"></path></svg>
+              </button>
+              <button type="button" data-viewport="phone" aria-label="Phone" aria-pressed="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11 18h2"></path></svg>
+              </button>
+            </div>
+            <div class="segmented" role="group" aria-label="Theme">
+              <button type="button" data-theme-pick="system" aria-label="System theme">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3v18" fill="currentColor"></path><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path></svg>
+              </button>
+              <button type="button" data-theme-pick="light" aria-label="Light theme">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+              </button>
+              <button type="button" data-theme-pick="dark" aria-label="Dark theme">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="viewport" data-viewport-frame="desktop">
+          <iframe src={`/preview/?${startQuery}`} title="Preview" data-preview></iframe>
+        </div>
       </main>
     </div>
 
     <script type="application/json" id="catalog" set:html={JSON.stringify(data)} />
     <script>
-      import { formatTokens, type TokenPart } from '../lib/format';
+      import {
+        KNOBS,
+        ROLES,
+        contract,
+        formatTokens,
+        knobDefault,
+        knobsOwnedBy,
+        mixFromQuery,
+        mixQuery,
+        mixTitle,
+        overrides,
+        sameMix,
+        type Knob,
+        type Mix,
+        type Parts,
+        type Role,
+      } from '../lib/format';
 
-      type Mix = { style: string; color: string; font: string; knobs: Record<string, string> };
-      type Catalog = {
-        presets: (Mix & { name: string; title: string })[];
-        knobs: string[];
-        titles: Record<string, string>;
-        parts: Record<string, TokenPart>;
-      };
-      const catalog: Catalog = JSON.parse(document.getElementById('catalog')!.textContent!);
+      type Preset = Mix & { name: string; title: string };
+      const { parts, presets }: { parts: Parts; presets: Preset[] } = JSON.parse(document.getElementById('catalog')!.textContent!);
       const root = document.documentElement;
       const frame = document.querySelector<HTMLIFrameElement>('[data-preview]')!;
-      const params = new URLSearchParams(location.search);
-      const first = catalog.presets.find((p) => p.name === 'monotone-bento') ?? catalog.presets[0]!;
+      const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+      const $$ = <T extends Element = HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
 
-      const mix: Mix = {
-        style: params.get('style') ?? first.style,
-        color: params.get('color') ?? first.color,
-        font: params.get('font') ?? first.font,
-        knobs: params.has('style')
-          ? Object.fromEntries(catalog.knobs.filter((k) => params.has(k.slice(2))).map((k) => [k, params.get(k.slice(2))!]))
-          : { ...first.knobs },
-      };
+      const params = new URLSearchParams(location.search);
+      const first = presets.find((p) => p.name === 'monotone-bento') ?? presets[0]!;
+      const mix: Mix = mixFromQuery(params, first);
+      let template = params.get('template') ?? 'dashboard';
+      let viewport = 'desktop';
       let theme = root.dataset.theme ?? 'system';
 
-      const part = (key: 'style' | 'color' | 'font') => catalog.parts[`${key}:${mix[key]}`]!;
-      const defaultOf = (knob: string) => part('style').declarations.find(([name]) => name === knob)?.[1] ?? '0px';
-      const sameKnobs = (a: Record<string, string>, b: Record<string, string>) =>
-        catalog.knobs.every((k) => (a[k] ?? defaultOf(k)) === (b[k] ?? defaultOf(k)));
-      const matchingPreset = () =>
-        catalog.presets.find((p) => p.style === mix.style && p.color === mix.color && p.font === mix.font && sameKnobs(p.knobs, mix.knobs));
-      const title = () =>
-        matchingPreset()?.title ??
-        [`style:${mix.style}`, `color:${mix.color}`, `font:${mix.font}`].map((k) => catalog.titles[k]).join(' · ');
+      const matchingPreset = () => presets.find((p) => sameMix(parts, p, mix));
+      const title = () => matchingPreset()?.title ?? mixTitle(parts, mix);
+      const send = (message: unknown) => frame.contentWindow?.postMessage(message, location.origin);
+      const press = (selector: string, on: (el: HTMLElement) => boolean, attr = 'aria-pressed') =>
+        $$(selector).forEach((el) => el.setAttribute(attr, String(on(el))));
 
       function render() {
-        const preset = matchingPreset();
-        document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b.dataset.preset === preset?.name));
-        });
-        document.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(mix[b.dataset.pick as 'style'] === b.dataset.name));
-        });
-        document.querySelectorAll<HTMLButtonElement>('[data-theme-pick]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b.dataset.themePick === theme));
-        });
-        for (const knob of catalog.knobs) {
-          const value = mix.knobs[knob] ?? defaultOf(knob);
-          document.querySelector<HTMLInputElement>(`[data-knob="${knob}"]`)!.value = String(parseFloat(value));
-          document.querySelector(`[data-knob-value="${knob}"]`)!.textContent = value;
+        press('[data-preset]', (b) => b.dataset.preset === matchingPreset()?.name);
+        press('[data-pick]', (b) => mix[b.dataset.pick as 'style' | 'color' | 'font'] === b.dataset.name);
+        press('[data-template]', (b) => b.dataset.template === template, 'aria-selected');
+        press('[data-viewport]', (b) => b.dataset.viewport === viewport);
+        press('[data-theme-pick]', (b) => b.dataset.themePick === theme);
+
+        for (const knob of KNOBS) {
+          const value = mix.knobs[knob] ?? knobDefault(parts, mix, knob);
+          $<HTMLInputElement>(`[data-knob="${knob}"]`).value = String(parseFloat(value));
+          $(`[data-knob-value="${knob}"]`).textContent = value;
+          $(`[data-undo="${knob}"]`).hidden = !mix.knobs[knob];
         }
-        document.querySelector('[data-tokens]')!.textContent = formatTokens([part('color'), part('font'), part('style')], mix.knobs);
+        for (const role of ROLES) {
+          $<HTMLSelectElement>(`[data-role="${role}"]`).value = mix.roles[role] ?? '';
+          $(`[data-undo-role="${role}"]`).hidden = !mix.roles[role];
+        }
+        $('[data-mix-title]').textContent = title();
+        $('[data-tokens]').textContent = formatTokens(parts, mix);
         for (const key of ['style', 'color', 'font'] as const) {
-          const link = document.querySelector<HTMLAnchorElement>(`[data-rules="${key}"]`)!;
+          const link = $<HTMLAnchorElement>(`[data-rules="${key}"]`);
           link.href = `/${key}s/${mix[key]}/README.md`;
-          link.textContent = catalog.titles[`${key}:${mix[key]}`]!;
+          link.textContent = parts[`${key}s:${mix[key]}`]!.title;
         }
+        $('[data-viewport-frame]').dataset.viewportFrame = viewport;
 
         if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
         else delete root.dataset.theme;
-        frame.contentWindow?.postMessage({ type: 'mix', mix: { ...mix, theme, title: title() } }, location.origin);
+        send({
+          type: 'mix',
+          mix: { style: mix.style, color: mix.color, font: mix.font, overrides: overrides(parts, mix), theme, template, title: title() },
+        });
 
-        const query = new URLSearchParams({ style: mix.style, color: mix.color, font: mix.font });
-        for (const [knob, value] of Object.entries(mix.knobs)) query.set(knob.slice(2), value);
+        const query = mixQuery(mix);
+        if (template !== 'dashboard') query.set('template', template);
         history.replaceState(null, '', `?${query}`);
       }
 
+      const setKnob = (knob: Knob, value: string | undefined) => {
+        if (value === undefined || value === knobDefault(parts, mix, knob)) delete mix.knobs[knob];
+        else mix.knobs[knob] = value;
+      };
+
       document.addEventListener('click', (e) => {
         const target = e.target as HTMLElement;
-        const preset = target.closest<HTMLElement>('[data-preset]');
-        const pick = target.closest<HTMLElement>('[data-pick]');
-        const themePick = target.closest<HTMLElement>('[data-theme-pick]');
-        if (preset) {
-          const p = catalog.presets.find((x) => x.name === preset.dataset.preset)!;
-          Object.assign(mix, { style: p.style, color: p.color, font: p.font, knobs: { ...p.knobs } });
-        } else if (pick) {
-          const key = pick.dataset.pick as 'style' | 'color' | 'font';
-          mix[key] = pick.dataset.name!;
-          if (key === 'style') mix.knobs = {};
-        } else if (themePick) {
-          theme = themePick.dataset.themePick!;
+        const hit = <T extends HTMLElement = HTMLElement>(selector: string) => target.closest<T>(selector);
+        let el: HTMLElement | null;
+        if ((el = hit('[data-preset]'))) {
+          const p = presets.find((x) => x.name === el!.dataset.preset)!;
+          Object.assign(mix, structuredClone({ style: p.style, color: p.color, font: p.font, roles: p.roles, knobs: p.knobs }));
+        } else if ((el = hit('[data-pick]'))) {
+          const key = el.dataset.pick as 'style' | 'color' | 'font';
+          mix[key] = el.dataset.name!;
+          if (key === 'style') knobsOwnedBy('style').forEach((k) => delete mix.knobs[k]);
+          if (key === 'font') {
+            mix.roles = {};
+            knobsOwnedBy('font').forEach((k) => delete mix.knobs[k]);
+          }
+        } else if ((el = hit('[data-undo]'))) {
+          setKnob(el.dataset.undo as Knob, undefined);
+        } else if ((el = hit('[data-undo-role]'))) {
+          delete mix.roles[el.dataset.undoRole as Role];
+        } else if ((el = hit('[data-template]'))) {
+          template = el.dataset.template!;
+        } else if ((el = hit('[data-viewport]'))) {
+          viewport = el.dataset.viewport!;
+        } else if ((el = hit('[data-theme-pick]'))) {
+          theme = el.dataset.themePick!;
           try {
             if (theme === 'system') localStorage.removeItem('theme');
             else localStorage.setItem('theme', theme);
           } catch {}
-        } else if (target.closest('[data-reset]')) {
-          mix.knobs = {};
-        } else if (target.closest('[data-copy]')) {
-          const button = target.closest<HTMLButtonElement>('[data-copy]')!;
-          navigator.clipboard.writeText(document.querySelector('[data-tokens]')!.textContent!).then(() => {
+        } else if ((el = hit('[data-copy]'))) {
+          const button = el;
+          navigator.clipboard.writeText($('[data-tokens]').textContent!).then(() => {
             button.textContent = 'Copied';
             setTimeout(() => (button.textContent = 'Copy'), 1500);
           });
@@ -220,16 +311,46 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       });
 
       document.addEventListener('input', (e) => {
-        const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-knob]');
-        if (!input) return;
-        const knob = input.dataset.knob!;
-        const value = `${input.value}px`;
-        if (value === defaultOf(knob)) delete mix.knobs[knob];
-        else mix.knobs[knob] = value;
+        const target = e.target as HTMLElement;
+        if (target.matches('[data-knob]')) {
+          const input = target as HTMLInputElement;
+          const knob = input.dataset.knob as Knob;
+          setKnob(knob, `${input.value}${contract.knobs[knob].unit}`);
+        } else if (target.matches('[data-role]')) {
+          const select = target as HTMLSelectElement;
+          const role = select.dataset.role as Role;
+          if (!select.value || select.value === mix.font) delete mix.roles[role];
+          else mix.roles[role] = select.value;
+        } else {
+          return;
+        }
         render();
       });
 
-      frame.addEventListener('load', render);
+      // Point at what a control changes: hovering or focusing it highlights the affected elements.
+      const point = (e: Event, on: boolean) => {
+        const row = (e.target as HTMLElement).closest<HTMLElement>('[data-affects]');
+        if (row) send({ type: 'highlight', key: on ? row.dataset.affects : null });
+      };
+      document.addEventListener('pointerover', (e) => point(e, true));
+      document.addEventListener('pointerout', (e) => point(e, false));
+      document.addEventListener('focusin', (e) => point(e, true));
+      document.addEventListener('focusout', (e) => point(e, false));
+
+      addEventListener('message', (e) => {
+        if (e.origin !== location.origin) return;
+        if (e.data?.type === 'ready') render();
+        if (e.data?.type === 'contrast') {
+          $('[data-contrast]').replaceChildren(
+            ...(e.data.pairs as [string, number, number][]).map(([label, ratio, min]) => {
+              const chip = document.createElement('span');
+              chip.className = ratio >= min ? 'pass' : 'fail';
+              chip.textContent = `${label} ${ratio.toFixed(1)}:1 ${ratio >= min ? '✓' : '✗'}`;
+              return chip;
+            }),
+          );
+        }
+      });
       render();
     </script>
 
@@ -252,66 +373,114 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         margin: 0;
         background: var(--bg);
         color: var(--text);
-        font: 0.95rem/1.5 var(--font-sans);
+        font: 0.9rem/1.5 var(--font-ui);
         -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
       }
       :focus-visible {
         outline: 2px solid var(--text);
         outline-offset: 2px;
       }
+      button,
+      select {
+        font: inherit;
+      }
 
       .app {
         display: grid;
-        grid-template-columns: 23rem minmax(0, 1fr);
+        grid-template-columns: 22rem minmax(0, 1fr);
         height: 100dvh;
       }
       .panel {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         align-content: start;
-        gap: 1.4rem;
-        padding: 1.5rem 1.25rem 2rem;
+        gap: 1.25rem;
+        padding: 1.25rem 1.25rem 2rem;
         overflow-y: auto;
         background: var(--surface);
         border-right: 1px solid var(--outline);
       }
-      .panel h1 {
-        margin: 0;
-        font-size: 1.5rem;
+      .panel-head h1 {
+        font-size: 1.4rem;
         letter-spacing: -0.025em;
       }
-      fieldset {
-        display: grid;
-        gap: 0.5rem;
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-      }
-      legend {
-        margin-bottom: 0.5rem;
-        padding: 0;
+      .mix-title {
         color: var(--muted);
-        font-size: 0.8rem;
+      }
+      .group,
+      .sub {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.6rem;
+        min-width: 0;
+      }
+      .group h2 {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      details.group {
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      }
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary::after {
+        content: '';
+        width: 0.4rem;
+        height: 0.4rem;
+        border-right: 2px solid var(--muted);
+        border-bottom: 2px solid var(--muted);
+        transform: rotate(-45deg);
+        transition: transform 0.15s;
+      }
+      details[open] > summary::after {
+        transform: rotate(45deg);
+      }
+      .sub {
+        display: grid;
+        gap: 0.4rem;
+        margin-top: 0.2rem;
+      }
+      .sub > summary {
+        justify-content: flex-start;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-size: 0.82rem;
         font-weight: 600;
       }
+      .sub[open] > summary {
+        margin-bottom: 0.3rem;
+      }
 
-      .chips,
       .options {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        gap: 0.35rem;
       }
-      .chips button,
       .options button,
-      .reset,
-      .copy {
+      .action {
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        min-height: 2.1rem;
-        padding: 0 0.85rem;
-        font: inherit;
-        font-size: 0.85rem;
+        min-height: 2rem;
+        padding: 0 0.8rem;
+        font-size: 0.84rem;
         font-weight: 600;
         color: var(--muted);
         background: var(--surface-2);
@@ -319,13 +488,10 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         border-radius: 999px;
         cursor: pointer;
       }
-      .chips button:hover,
       .options button:hover,
-      .reset:hover,
-      .copy:hover {
+      .action:hover {
         color: var(--text);
       }
-      .chips button[aria-pressed='true'],
       .options button[aria-pressed='true'] {
         color: var(--on-accent);
         background: var(--accent);
@@ -336,48 +502,73 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       }
       .dots {
         display: inline-flex;
+        overflow: hidden;
         border: 1px solid var(--border);
         border-radius: 999px;
-        overflow: hidden;
       }
       .dots i {
-        width: 0.55rem;
-        height: 0.9rem;
+        width: 0.5rem;
+        height: 0.85rem;
+      }
+      .contrast {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem 0.75rem;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .contrast .fail {
+        color: var(--text);
+        font-weight: 700;
       }
 
-      .knobs {
-        display: grid;
-        gap: 0.35rem;
-      }
       .knob {
         display: grid;
-        grid-template-columns: 6.5rem minmax(0, 1fr) 3rem;
+        grid-template-columns: 7.5rem minmax(0, 1fr) 3.2rem 1.25rem;
         align-items: center;
-        gap: 0.6rem;
-        font-size: 0.85rem;
-        text-transform: capitalize;
+        gap: 0.5rem;
+        min-height: 2rem;
+        font-size: 0.86rem;
       }
       .knob input {
         width: 100%;
         accent-color: var(--accent);
       }
+      .knob select {
+        grid-column: 2 / 4;
+        height: 2rem;
+        padding: 0 0.5rem;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 0.5rem;
+      }
       .knob output {
         color: var(--muted);
-        font: 0.8rem var(--font-mono);
+        font: 0.78rem var(--font-mono);
         text-align: right;
       }
-      .reset {
-        justify-self: start;
-        margin-top: 0.25rem;
+      .undo {
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: 0;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        cursor: pointer;
+      }
+      .undo:hover {
+        color: var(--text);
       }
 
       .tokens {
-        max-height: 16rem;
+        max-height: 14rem;
         margin: 0;
-        padding: 0.9rem;
+        padding: 0.85rem;
         overflow: auto;
         color: var(--muted);
-        font: 0.75rem/1.6 var(--font-mono);
+        font: 0.72rem/1.6 var(--font-mono);
         background: var(--surface-2);
         border-radius: 0.75rem;
       }
@@ -397,13 +588,99 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       }
 
       .stage {
+        display: flex;
+        flex-direction: column;
         min-width: 0;
       }
-      .stage iframe {
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding: 0.6rem 0.9rem;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .tabs {
+        display: flex;
+        gap: 0.2rem;
+        overflow-x: auto;
+      }
+      .tabs button {
+        flex: none;
+        height: 2rem;
+        padding: 0 0.8rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .tabs button:hover {
+        color: var(--text);
+      }
+      .tabs button[aria-selected='true'] {
+        color: var(--text);
+        background: var(--surface-2);
+      }
+      .tools {
+        display: flex;
+        gap: 0.5rem;
+      }
+      .segmented {
+        display: inline-flex;
+        padding: 2px;
+        gap: 2px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+      }
+      .segmented button {
+        display: grid;
+        place-items: center;
+        width: 1.9rem;
+        height: 1.75rem;
+        padding: 0;
+        color: var(--muted);
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .segmented button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--surface);
+        border-color: var(--border);
+      }
+
+      .viewport {
+        display: flex;
+        flex: 1;
+        justify-content: center;
+        min-height: 0;
+      }
+      .viewport iframe {
         display: block;
         width: 100%;
         height: 100%;
         border: 0;
+        transition: width 0.2s;
+      }
+      .viewport:not([data-viewport-frame='desktop']) {
+        padding: 1rem;
+      }
+      .viewport:not([data-viewport-frame='desktop']) iframe {
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+      }
+      .viewport[data-viewport-frame='tablet'] iframe {
+        width: min(834px, 100%);
+      }
+      .viewport[data-viewport-frame='phone'] iframe {
+        width: min(390px, 100%);
       }
 
       @media (max-width: 860px) {
@@ -416,12 +693,20 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           position: sticky;
           top: 0;
           z-index: 1;
-          height: 48dvh;
+          height: 55dvh;
           border-bottom: 1px solid var(--border);
+        }
+        .tools [aria-label='Viewport'] {
+          display: none;
         }
         .panel {
           overflow: visible;
           border-right: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
         }
       }
     </style>

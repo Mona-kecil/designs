@@ -8,13 +8,14 @@ Hard edges, thick ink borders, and offset shadows, stacked in a plain grid.
 - **Hard shadows.** Blocks cast a solid `--text` shadow offset down and right, twice the border width. No blur.
 - **Plain grid.** One column on phones, two from 760px. The feature block and wide blocks span the full width.
 - **Loud labels.** Block titles are uppercase with open tracking; the page title is uppercase above a ruled line.
-- **Square by default.** `--radius` starts at 0 and controls follow it.
+- **Square by default.** `--radius-container` and `--radius-control` both start at 0.
 
 ## Knobs
 
 | Knob | Default |
 |---|---|
-| `--radius` | 0px |
+| `--radius-container` | 0px |
+| `--radius-control` | 0px |
+| `--border-width` | 3px |
 | `--gap` | 20px |
 | `--pad` | 20px |
-| `--border-width` | 3px |

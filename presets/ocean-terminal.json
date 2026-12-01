@@ -1,1 +1,1 @@
-{ "title": "Ocean Terminal", "style": "bento", "color": "ocean", "font": "mono", "knobs": { "--radius": "8px", "--gap": "8px" } }
+{ "title": "Ocean Terminal", "style": "bento", "color": "ocean", "font": "mono", "knobs": { "--radius-container": "8px", "--radius-control": "6px", "--gap": "8px" } }

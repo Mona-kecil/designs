@@ -1,9 +1,7 @@
 :root {
-  --radius: 24px;
+  --radius-container: 24px;
+  --radius-control: 20px;
+  --border-width: 1px;
   --gap: 12px;
   --pad: 24px;
-  --border-width: 1px;
-
-  /* Style-private. */
-  --control-radius: 999px;
 }

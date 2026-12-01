@@ -5,10 +5,10 @@
 Exits 1 on any failure, and each failure says what to fix:
   colors/<name>/tokens.css   defines every color role as light-dark(light, dark) and passes the contrast floors;
                              any number of palette shades may sit beside the roles
-  fonts/<name>/tokens.css    defines every font token
-  styles/<name>/tokens.css   defines every knob in px, inside its range
+  fonts/<name>/tokens.css    defines every font role as a literal value, plus the type knobs
+  styles/<name>/tokens.css   defines every shape and spacing knob, inside its range
   styles/<name>/style.css    uses no literal colors or font names, only the contract's tokens
-  presets/<name>.json        names a style, color, and font that exist
+  presets/<name>.json        names a style, color, font, and font roles that exist
 """
 import json
 import re
@@ -84,12 +84,28 @@ def check_color(path):
                 fail(path, f"{side}: {fg} on {bg} is {r:.2f}:1, needs {minimum}:1 ({why})")
 
 
-def check_style(folder):
-    found = require(folder / "tokens.css", CONTRACT["knobs"])
-    for name, spec in CONTRACT["knobs"].items():
-        m = re.fullmatch(r"(\d+(?:\.\d+)?)px", found.get(name, "").strip())
+def knobs_of(owner):
+    return {name: spec for name, spec in CONTRACT["knobs"].items() if spec["owner"] == owner}
+
+
+def check_knobs(path, found, owner):
+    for name, spec in knobs_of(owner).items():
+        m = re.fullmatch(rf"(\d+(?:\.\d+)?){spec['unit']}", found.get(name, "").strip())
         if name in found and not (m and spec["min"] <= float(m.group(1)) <= spec["max"]):
-            fail(folder / "tokens.css", f"{name} must be px between {spec['min']} and {spec['max']}")
+            fail(path, f"{name} must be a number{' in ' + spec['unit'] if spec['unit'] else ''} between {spec['min']} and {spec['max']}")
+
+
+def check_font(path):
+    found = require(path, CONTRACT["font"] + list(knobs_of("font")))
+    for name in CONTRACT["font"]:
+        if "var(" in found.get(name, ""):
+            fail(path, f"{name} must be a literal value, not var(), so it can be swapped into another pairing")
+    check_knobs(path, found, "font")
+
+
+def check_style(folder):
+    found = require(folder / "tokens.css", list(knobs_of("style")))
+    check_knobs(folder / "tokens.css", found, "style")
     css = folder / "style.css"
     if not css.is_file():
         fail(folder, "missing style.css")
@@ -99,7 +115,7 @@ def check_style(folder):
         fail(css, f"literal color {literal}; use a color token so every theme fits")
     for value in re.findall(r"font-family:\s*([^;]+);", text):
         if not value.strip().startswith("var("):
-            fail(css, f"font-family: {value.strip()}; use --font-sans, --font-heading, or --font-mono")
+            fail(css, f"font-family: {value.strip()}; use --font-heading, --font-body, --font-ui, or --font-mono")
 
 
 def main():
@@ -116,7 +132,7 @@ def main():
             if kind == "colors":
                 check_color(folder / "tokens.css")
             elif kind == "fonts":
-                require(folder / "tokens.css", CONTRACT["font"])
+                check_font(folder / "tokens.css")
             else:
                 check_style(folder)
     for preset in sorted((ROOT / "presets").glob("*.json")):
@@ -127,6 +143,11 @@ def main():
         for knob in data.get("knobs", {}):
             if knob not in CONTRACT["knobs"]:
                 fail(preset, f"unknown knob {knob}; knobs are {', '.join(CONTRACT['knobs'])}")
+        for role, font in data.get("roles", {}).items():
+            if role not in CONTRACT["fontRoles"]:
+                fail(preset, f"unknown font role {role}; roles are {', '.join(CONTRACT['fontRoles'])}")
+            elif font not in names["fonts"]:
+                fail(preset, f"roles.{role} must be one of {', '.join(names['fonts'])}")
 
     counts = ", ".join(f"{len(v)} {k}" for k, v in names.items())
     if failures:

@@ -1,8 +1,12 @@
 import { ORIGIN, contract, find, ofKind, presets, resolvedTokens, type Component, type Preset } from './catalog';
+import { mixQuery } from './format';
 
 const knobList = Object.entries(contract.knobs)
-  .map(([name, spec]) => `${name} (${spec.min}–${spec.max}${spec.unit})`)
+  .map(([name, spec]) => `${name} (${spec.min}–${spec.max}${spec.unit}, set by the ${spec.owner})`)
   .join(', ');
+const roleList = Object.entries(contract.fontRoles)
+  .map(([role, tokens]) => `${role} (${tokens.join(', ')})`)
+  .join('; ');
 
 const head = `# Designs
 
@@ -10,7 +14,7 @@ const head = `# Designs
 
 ## How to adopt
 
-1. Pick a preset below, or one style, one color, and one font.
+1. Pick a preset below, or one style, one color, and one font. Optionally take a font role (heading, body, ui, mono) from another font.
 2. A preset's .md has everything in one file. For your own mix, read each part's README.md for its rules.
 3. Put the tokens in your app as CSS custom properties (or your stack's equivalent), applying any knob values you were asked for.
 4. Build the style's rules in your own stack. A style's style.css is one example implementation, not code to copy.
@@ -19,8 +23,8 @@ const head = `# Designs
 ## Token contract
 
 - Color roles: ${contract.color.join(', ')}. Each is light-dark(light, dark). A color theme may add any number of palette shades beside them.
-- Font tokens: ${contract.font.join(', ')}.
-- Knobs: ${knobList}. Each style sets defaults; any can be overridden.
+- Font tokens: ${contract.font.join(', ')}. Each is a literal value, so roles can be swapped between fonts: ${roleList}.
+- Knobs: ${knobList}. Any can be overridden. Type sizes grow from --text-base by --scale-ratio: h1 is base × ratio⁴.
 - Machine-readable: ${ORIGIN}/contract.json
 
 Every color theme passes these floors in light and dark: text and muted on every surface 4.5:1, on-accent on accent 4.5:1, accent on surface 3:1.
@@ -36,6 +40,7 @@ const componentLine = (c: Component) => {
 
 const presetLine = (p: Preset) =>
   `- [${p.title}](${ORIGIN}/presets/${p.name}.md): ${p.style} style, ${p.color} color, ${p.font} font` +
+  Object.entries(p.roles).map(([role, font]) => `, ${role} from ${font}`).join('') +
   (Object.keys(p.knobs).length ? `, with ${Object.entries(p.knobs).map(([k, v]) => `${k}: ${v}`).join(', ')}` : '');
 
 export const llmsIndex = () => `${head}
@@ -60,16 +65,12 @@ ${ofKind('fonts').map(componentLine).join('\n')}
 - [Everything in one file](${ORIGIN}/llms-full.txt)
 `;
 
-const previewUrl = (p: Preset) => {
-  const query = new URLSearchParams({ style: p.style, color: p.color, font: p.font });
-  for (const [knob, value] of Object.entries(p.knobs)) query.set(knob.slice(2), value);
-  return `${ORIGIN}/?${query}`;
-};
+const previewUrl = (p: Preset) => `${ORIGIN}/?${mixQuery(p)}`;
 
 const demote = (markdown: string) => markdown.trim().replace(/^#/gm, '##');
 
 export const presetMarkdown = (p: Preset) => {
-  const parts = [find('styles', p.style), find('colors', p.color), find('fonts', p.font)];
+  const parts = [find('styles', p.style), find('colors', p.color), find('fonts', p.font), ...Object.values(p.roles).map((f) => find('fonts', f))].filter((c, i, all) => all.indexOf(c) === i);
   return `# ${p.title}
 
 ${parts.map((c) => `${c.title} ${c.kind.slice(0, -1)}`).join(' · ')}. Live preview: ${previewUrl(p)}
