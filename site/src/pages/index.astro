@@ -37,12 +37,16 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       <aside class="panel" aria-label="Mixer">
         <h1>Designs</h1>
 
+        {
+          presets.length > 1 && (
         <section class="group">
           <h2>Preset</h2>
           <div class="options">
             {presets.map((p) => <button type="button" data-preset={p.name} aria-pressed={p.name === start.name ? 'true' : 'false'}>{p.title}</button>)}
           </div>
         </section>
+          )
+        }
 
         <section class="group">
           <h2>Style</h2>
@@ -57,6 +61,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           </div>
         </section>
 
+        {
+          colors.length > 1 && (
         <section class="group">
           <h2>Color</h2>
           <div class="options">
@@ -75,6 +81,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           </div>
           <p class="contrast" data-contrast aria-live="polite"></p>
         </section>
+          )
+        }
 
         <details class="group" open>
           <summary><h2>Typography</h2></summary>
@@ -336,8 +344,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       addEventListener('message', (e) => {
         if (e.origin !== location.origin) return;
         if (e.data?.type === 'ready') render();
-        if (e.data?.type === 'contrast') {
-          $('[data-contrast]').replaceChildren(
+        const readout = document.querySelector('[data-contrast]');
+        if (e.data?.type === 'contrast' && readout) {
+          readout.replaceChildren(
             ...(e.data.pairs as [string, number, number][]).map(([label, ratio, min]) => {
               const chip = document.createElement('span');
               chip.className = ratio >= min ? 'pass' : 'fail';

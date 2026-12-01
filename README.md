@@ -7,7 +7,7 @@ Live at [design.monosodiums.com](https://design.monosodiums.com): a mixer with a
 | Part | Options | Decides |
 |---|---|---|
 | [Style](styles/) | bento, brutal | Layout, shape, borders, shadows, and default knobs |
-| [Color](colors/) | monotone, sand, ocean | Surfaces, ink, accent, light and dark |
+| [Color](colors/) | monotone | Surfaces, ink, accent, light and dark |
 | [Font](fonts/) | system, serif, mono | Families, heading weight, tracking |
 | Knobs | radius, gap, pad, border width | Overrides on top of the style |
 
