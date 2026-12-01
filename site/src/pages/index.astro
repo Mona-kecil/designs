@@ -1,5 +1,5 @@
 ---
-import { contract, ofKind, parts, presets, scopedCss } from '../lib/catalog';
+import { ORIGIN, contract, ofKind, parts, presets, scopedCss } from '../lib/catalog';
 import { ROLES } from '../lib/format';
 import { TEMPLATES } from '../lib/affects';
 
@@ -11,6 +11,7 @@ const knobsIn = (group: string) =>
   Object.entries(contract.knobs)
     .filter(([, spec]) => spec.group === group)
     .map(([name, spec]) => ({ name, ...spec }));
+const description = 'Monotone bento design direction, with a live preview for people and rules and tokens for agents.';
 const roleLabels: Record<string, string> = { heading: 'Heading', body: 'Body', ui: 'Interface', mono: 'Code' };
 const data = { parts, presets };
 const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: start.color, font: start.font });
@@ -22,7 +23,20 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Designs</title>
-    <link rel="icon" href="data:," />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={ORIGIN} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#242427" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Designs" />
+    <meta property="og:title" content="Designs" />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={ORIGIN} />
+    <meta name="twitter:card" content="summary" />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Designs for agents" />
     <style is:inline set:html={scopedCss(['colors', 'fonts'])}></style>
     <script is:inline>
@@ -48,6 +62,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           )
         }
 
+        {
+          styles.length > 1 && (
         <section class="group">
           <h2>Style</h2>
           <div class="options">
@@ -60,6 +76,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
             }
           </div>
         </section>
+          )
+        }
 
         {
           colors.length > 1 && (
@@ -86,6 +104,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
 
         <details class="group" open>
           <summary><h2>Typography</h2></summary>
+          {
+            fonts.length > 1 && (
           <div class="options">
             {
               fonts.map((c) => (
@@ -95,6 +115,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
               ))
             }
           </div>
+            )
+          }
           {
             knobsIn('type').map((k) => (
               <div class="knob" data-affects={k.name}>
@@ -105,6 +127,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
               </div>
             ))
           }
+          {
+            fonts.length > 1 && (
           <details class="sub">
             <summary>Per role</summary>
             {
@@ -121,6 +145,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
               ))
             }
           </details>
+            )
+          }
         </details>
 
         {
@@ -244,7 +270,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           $(`[data-undo="${knob}"]`).hidden = !mix.knobs[knob];
         }
         for (const role of ROLES) {
-          $<HTMLSelectElement>(`[data-role="${role}"]`).value = mix.roles[role] ?? '';
+          const select = document.querySelector<HTMLSelectElement>(`[data-role="${role}"]`);
+          if (!select) continue;
+          select.value = mix.roles[role] ?? '';
           $(`[data-undo-role="${role}"]`).hidden = !mix.roles[role];
         }
         $('[data-tokens]').textContent = formatTokens(parts, mix);

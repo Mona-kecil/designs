@@ -20,7 +20,7 @@ const templates = TEMPLATES.map(([name]) => name);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Preview</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <style is:inline set:html={scopedCss()}></style>
     <script is:inline define:vars={{ affects: AFFECTS, templates }}>
       // The mixer drives this page with postMessage; a URL query sets the first state.
