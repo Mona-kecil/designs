@@ -60,13 +60,19 @@ ${ofKind('fonts').map(componentLine).join('\n')}
 - [Everything in one file](${ORIGIN}/llms-full.txt)
 `;
 
+const previewUrl = (p: Preset) => {
+  const query = new URLSearchParams({ style: p.style, color: p.color, font: p.font });
+  for (const [knob, value] of Object.entries(p.knobs)) query.set(knob.slice(2), value);
+  return `${ORIGIN}/?${query}`;
+};
+
 const demote = (markdown: string) => markdown.trim().replace(/^#/gm, '##');
 
 export const presetMarkdown = (p: Preset) => {
   const parts = [find('styles', p.style), find('colors', p.color), find('fonts', p.font)];
   return `# ${p.title}
 
-${parts.map((c) => `${c.title} ${c.kind.slice(0, -1)}`).join(' · ')}. Live preview: ${ORIGIN}/?style=${p.style}&color=${p.color}&font=${p.font}
+${parts.map((c) => `${c.title} ${c.kind.slice(0, -1)}`).join(' · ')}. Live preview: ${previewUrl(p)}
 
 ## Tokens
 
