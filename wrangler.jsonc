@@ -1,0 +1,7 @@
+{
+  "name": "designs",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "python3 scripts/build_site.py" },
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "design.monosodiums.com", "custom_domain": true }]
+}
