@@ -30,6 +30,7 @@ Values live in [`tokens.css`](tokens.css). [`demo/`](demo/) shows one way to bui
 
 - **Summary first, every result on demand.** A Simple / Advanced switch: Simple shows the answer and the shape of the data; Advanced shows every result, every table, and the code. Nothing is hidden, only folded.
 - **One measure, one axis direction.** If a metric is vertical in one chart, it is vertical in all of them.
-- **Gray ramp only for ordered data.** `--s1` (faint) to `--s6` (strong) maps low to high. Unordered categories get one ink plus direct labels.
+- **Gray ramp only for ordered data.** `--s1` (faint) to `--s6` (strong) maps low to high; fewer series spread evenly across it, and a single series uses `--s6`. Unordered categories get one ink plus direct labels.
+- **Scaffolding recedes.** Gridlines use `--grid`, axes `--axis`; both sit below every data mark.
 - **Mark the best, don't color it.** Ring the point, bold the row, use `--accent-soft` behind it.
 - **Scales are honest.** Panels that are compared share one y-scale, and the range is wide enough that noise looks like noise.
