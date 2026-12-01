@@ -1,4 +1,4 @@
-name: contrast
+name: ci
 
 on:
   push:
@@ -21,3 +21,19 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+      - name: Build the site
+        run: python3 scripts/build_site.py
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

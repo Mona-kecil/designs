@@ -1,5 +1,6 @@
 {
   "name": "designs",
+  "account_id": "7e0b14789e8b9d0318879a235f6863aa",
   "compatibility_date": "2026-11-01",
   "build": { "command": "python3 scripts/build_site.py" },
   "assets": { "directory": "./dist" },

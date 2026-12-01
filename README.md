@@ -2,7 +2,7 @@
 
 Design directions I like. Each folder is the direction only: the rules and the token values. How to build it is up to each app.
 
-Live at [design.monosodiums.com](https://design.monosodiums.com), where every demo is interactive.
+Live at [design.monosodiums.com](https://design.monosodiums.com): an interactive demo of every design for people, and [`/llms.txt`](https://design.monosodiums.com/llms.txt) with every direction and token file for agents.
 
 | Design | Look |
 |---|---|
@@ -20,6 +20,8 @@ Each folder holds:
 A folder with `README.md` and `demo/index.html` shows up on the site on its own.
 
 ## Deploy
+
+Every push to `main` deploys once the contrast checks pass. To deploy by hand:
 
 ```sh
 npx wrangler deploy
