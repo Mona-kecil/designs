@@ -1,24 +1,247 @@
 ---
-import { designs } from '../lib/designs';
+import { contract, ofKind, presets, scopedCss } from '../lib/catalog';
+
+const start = presets.find((p) => p.name === 'monotone-bento') ?? presets[0]!;
+const groups = [
+  { key: 'style', label: 'Style', items: ofKind('styles') },
+  { key: 'color', label: 'Color', items: ofKind('colors') },
+  { key: 'font', label: 'Font', items: ofKind('fonts') },
+] as const;
+const knobs = Object.entries(contract.knobs).map(([name, spec]) => ({ name, label: name.slice(2).replace('-', ' '), ...spec }));
+
+const data = {
+  presets,
+  knobs: Object.keys(contract.knobs),
+  titles: Object.fromEntries(groups.flatMap((g) => g.items.map((c) => [`${g.key}:${c.name}`, c.title]))),
+  parts: Object.fromEntries(
+    groups.flatMap((g) => g.items.map((c) => [`${g.key}:${c.name}`, { kind: c.kind, name: c.name, declarations: c.declarations }])),
+  ),
+};
+const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: start.color, font: start.font, title: start.title });
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-color="monotone" data-font="system">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Designs</title>
     <link rel="icon" href="data:," />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Designs for agents" />
+    <style is:inline set:html={scopedCss(['colors', 'fonts'])}></style>
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="panel" aria-label="Mixer">
+        <h1>Designs</h1>
+
+        <fieldset>
+          <legend>Preset</legend>
+          <div class="chips">
+            {presets.map((p) => <button type="button" data-preset={p.name} aria-pressed={p.name === start.name ? 'true' : 'false'}>{p.title}</button>)}
+          </div>
+        </fieldset>
+
+        {
+          groups.map((g) => (
+            <fieldset>
+              <legend>{g.label}</legend>
+              <div class="options">
+                {g.items.map((c) => (
+                  <button type="button" data-pick={g.key} data-name={c.name} aria-pressed={start[g.key] === c.name ? 'true' : 'false'} title={c.summary}>
+                    {g.key === 'color' && (
+                      <span class="dots" data-color={c.name} aria-hidden="true">
+                        <i style="background: var(--bg)" />
+                        <i style="background: var(--surface)" />
+                        <i style="background: var(--accent)" />
+                      </span>
+                    )}
+                    <span data-font={g.key === 'font' ? c.name : undefined} class={g.key === 'font' ? 'font-name' : undefined}>
+                      {c.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))
+        }
+
+        <fieldset>
+          <legend>Knobs</legend>
+          <div class="knobs">
+            {
+              knobs.map((k) => (
+                <label class="knob">
+                  <span>{k.label}</span>
+                  <input type="range" data-knob={k.name} min={k.min} max={k.max} step="1" />
+                  <output data-knob-value={k.name} />
+                </label>
+              ))
+            }
+          </div>
+          <button type="button" class="reset" data-reset>Reset knobs</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Theme</legend>
+          <div class="options" role="group" aria-label="Theme">
+            <button type="button" data-theme-pick="system">System</button>
+            <button type="button" data-theme-pick="light">Light</button>
+            <button type="button" data-theme-pick="dark">Dark</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Tokens</legend>
+          <pre class="tokens" data-tokens></pre>
+          <div class="actions">
+            <button type="button" class="copy" data-copy>Copy</button>
+            <span class="rules">
+              Rules:
+              <a data-rules="style" href="#">style</a> ·
+              <a data-rules="color" href="#">color</a> ·
+              <a data-rules="font" href="#">font</a>
+            </span>
+          </div>
+        </fieldset>
+      </aside>
+
+      <main class="stage">
+        <iframe src={`/preview/?${startQuery}`} title="Preview" data-preview></iframe>
+      </main>
+    </div>
+
+    <script type="application/json" id="catalog" set:html={JSON.stringify(data)} />
+    <script>
+      import { formatTokens, type TokenPart } from '../lib/format';
+
+      type Mix = { style: string; color: string; font: string; knobs: Record<string, string> };
+      type Catalog = {
+        presets: (Mix & { name: string; title: string })[];
+        knobs: string[];
+        titles: Record<string, string>;
+        parts: Record<string, TokenPart>;
+      };
+      const catalog: Catalog = JSON.parse(document.getElementById('catalog')!.textContent!);
+      const root = document.documentElement;
+      const frame = document.querySelector<HTMLIFrameElement>('[data-preview]')!;
+      const params = new URLSearchParams(location.search);
+      const first = catalog.presets.find((p) => p.name === 'monotone-bento') ?? catalog.presets[0]!;
+
+      const mix: Mix = {
+        style: params.get('style') ?? first.style,
+        color: params.get('color') ?? first.color,
+        font: params.get('font') ?? first.font,
+        knobs: params.has('style')
+          ? Object.fromEntries(catalog.knobs.filter((k) => params.has(k.slice(2))).map((k) => [k, params.get(k.slice(2))!]))
+          : { ...first.knobs },
+      };
+      let theme = root.dataset.theme ?? 'system';
+
+      const part = (key: 'style' | 'color' | 'font') => catalog.parts[`${key}:${mix[key]}`]!;
+      const defaultOf = (knob: string) => part('style').declarations.find(([name]) => name === knob)?.[1] ?? '0px';
+      const sameKnobs = (a: Record<string, string>, b: Record<string, string>) =>
+        catalog.knobs.every((k) => (a[k] ?? defaultOf(k)) === (b[k] ?? defaultOf(k)));
+      const matchingPreset = () =>
+        catalog.presets.find((p) => p.style === mix.style && p.color === mix.color && p.font === mix.font && sameKnobs(p.knobs, mix.knobs));
+      const title = () =>
+        matchingPreset()?.title ??
+        [`style:${mix.style}`, `color:${mix.color}`, `font:${mix.font}`].map((k) => catalog.titles[k]).join(' · ');
+
+      function render() {
+        const preset = matchingPreset();
+        document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.preset === preset?.name));
+        });
+        document.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(mix[b.dataset.pick as 'style'] === b.dataset.name));
+        });
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-pick]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.themePick === theme));
+        });
+        for (const knob of catalog.knobs) {
+          const value = mix.knobs[knob] ?? defaultOf(knob);
+          document.querySelector<HTMLInputElement>(`[data-knob="${knob}"]`)!.value = String(parseFloat(value));
+          document.querySelector(`[data-knob-value="${knob}"]`)!.textContent = value;
+        }
+        document.querySelector('[data-tokens]')!.textContent = formatTokens([part('color'), part('font'), part('style')], mix.knobs);
+        for (const key of ['style', 'color', 'font'] as const) {
+          const link = document.querySelector<HTMLAnchorElement>(`[data-rules="${key}"]`)!;
+          link.href = `/${key}s/${mix[key]}/README.md`;
+          link.textContent = catalog.titles[`${key}:${mix[key]}`]!;
+        }
+
+        if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+        else delete root.dataset.theme;
+        frame.contentWindow?.postMessage({ type: 'mix', mix: { ...mix, theme, title: title() } }, location.origin);
+
+        const query = new URLSearchParams({ style: mix.style, color: mix.color, font: mix.font });
+        for (const [knob, value] of Object.entries(mix.knobs)) query.set(knob.slice(2), value);
+        history.replaceState(null, '', `?${query}`);
+      }
+
+      document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        const preset = target.closest<HTMLElement>('[data-preset]');
+        const pick = target.closest<HTMLElement>('[data-pick]');
+        const themePick = target.closest<HTMLElement>('[data-theme-pick]');
+        if (preset) {
+          const p = catalog.presets.find((x) => x.name === preset.dataset.preset)!;
+          Object.assign(mix, { style: p.style, color: p.color, font: p.font, knobs: { ...p.knobs } });
+        } else if (pick) {
+          const key = pick.dataset.pick as 'style' | 'color' | 'font';
+          mix[key] = pick.dataset.name!;
+          if (key === 'style') mix.knobs = {};
+        } else if (themePick) {
+          theme = themePick.dataset.themePick!;
+          try {
+            if (theme === 'system') localStorage.removeItem('theme');
+            else localStorage.setItem('theme', theme);
+          } catch {}
+        } else if (target.closest('[data-reset]')) {
+          mix.knobs = {};
+        } else if (target.closest('[data-copy]')) {
+          const button = target.closest<HTMLButtonElement>('[data-copy]')!;
+          navigator.clipboard.writeText(document.querySelector('[data-tokens]')!.textContent!).then(() => {
+            button.textContent = 'Copied';
+            setTimeout(() => (button.textContent = 'Copy'), 1500);
+          });
+          return;
+        } else {
+          return;
+        }
+        render();
+      });
+
+      document.addEventListener('input', (e) => {
+        const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-knob]');
+        if (!input) return;
+        const knob = input.dataset.knob!;
+        const value = `${input.value}px`;
+        if (value === defaultOf(knob)) delete mix.knobs[knob];
+        else mix.knobs[knob] = value;
+        render();
+      });
+
+      frame.addEventListener('load', render);
+      render();
+    </script>
+
     <style is:global>
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#ececec, #141416);
-        --surface: light-dark(#ffffff, #242427);
-        --border: light-dark(#e1e1e1, #3c3c41);
-        --tile-border: light-dark(transparent, #34343a);
-        --text: light-dark(#0d0d0d, #ececee);
-        --muted: light-dark(#6b6b6b, #a9a9ae);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
       }
       *,
       *::before,
@@ -29,106 +252,178 @@ import { designs } from '../lib/designs';
         margin: 0;
         background: var(--bg);
         color: var(--text);
-        font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font: 0.95rem/1.5 var(--font-sans);
         -webkit-font-smoothing: antialiased;
       }
-      h1,
-      h2,
-      p {
-        margin: 0;
-      }
-      main {
-        display: grid;
-        gap: 1.5rem;
-        max-width: 76rem;
-        margin: 0 auto;
-        padding: 2rem 1rem 4rem;
-      }
-      h1 {
-        font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2rem);
-        line-height: 1.2;
-        letter-spacing: -0.025em;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-        gap: 0.75rem;
-      }
-      .card {
-        display: grid;
-        gap: 0.4rem;
-        padding: 0.75rem 0.75rem 1.25rem;
-        color: inherit;
-        text-decoration: none;
-        background: var(--surface);
-        border: 1px solid var(--tile-border);
-        border-radius: 1.5rem;
-      }
-      .card:focus-visible {
+      :focus-visible {
         outline: 2px solid var(--text);
         outline-offset: 2px;
       }
-      .card h2 {
-        margin-top: 0.6rem;
-        padding: 0 0.5rem;
-        font-size: 1.15rem;
-        line-height: 1.25;
-        letter-spacing: -0.015em;
+
+      .app {
+        display: grid;
+        grid-template-columns: 23rem minmax(0, 1fr);
+        height: 100dvh;
       }
-      .card p {
-        padding: 0 0.5rem;
-        color: var(--muted);
-        font-size: 0.9rem;
+      .panel {
+        display: grid;
+        align-content: start;
+        gap: 1.4rem;
+        padding: 1.5rem 1.25rem 2rem;
+        overflow-y: auto;
+        background: var(--surface);
+        border-right: 1px solid var(--outline);
       }
-      .preview {
-        position: relative;
-        aspect-ratio: 16 / 10;
-        overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: 1rem;
+      .panel h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        letter-spacing: -0.025em;
       }
-      .preview iframe {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 1280px;
-        height: 800px;
+      fieldset {
+        display: grid;
+        gap: 0.5rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
         border: 0;
-        transform-origin: 0 0;
-        pointer-events: none;
       }
-      .card:hover .preview {
-        border-color: var(--muted);
+      legend {
+        margin-bottom: 0.5rem;
+        padding: 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .chips,
+      .options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .chips button,
+      .options button,
+      .reset,
+      .copy {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 2.1rem;
+        padding: 0 0.85rem;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--muted);
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .chips button:hover,
+      .options button:hover,
+      .reset:hover,
+      .copy:hover {
+        color: var(--text);
+      }
+      .chips button[aria-pressed='true'],
+      .options button[aria-pressed='true'] {
+        color: var(--on-accent);
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .font-name {
+        font-family: var(--font-heading);
+      }
+      .dots {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .dots i {
+        width: 0.55rem;
+        height: 0.9rem;
+      }
+
+      .knobs {
+        display: grid;
+        gap: 0.35rem;
+      }
+      .knob {
+        display: grid;
+        grid-template-columns: 6.5rem minmax(0, 1fr) 3rem;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.85rem;
+        text-transform: capitalize;
+      }
+      .knob input {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+      .knob output {
+        color: var(--muted);
+        font: 0.8rem var(--font-mono);
+        text-align: right;
+      }
+      .reset {
+        justify-self: start;
+        margin-top: 0.25rem;
+      }
+
+      .tokens {
+        max-height: 16rem;
+        margin: 0;
+        padding: 0.9rem;
+        overflow: auto;
+        color: var(--muted);
+        font: 0.75rem/1.6 var(--font-mono);
+        background: var(--surface-2);
+        border-radius: 0.75rem;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .rules {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .rules a {
+        color: var(--text);
+      }
+
+      .stage {
+        min-width: 0;
+      }
+      .stage iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+
+      @media (max-width: 860px) {
+        .app {
+          display: flex;
+          flex-direction: column-reverse;
+          height: auto;
+        }
+        .stage {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          height: 48dvh;
+          border-bottom: 1px solid var(--border);
+        }
+        .panel {
+          overflow: visible;
+          border-right: 0;
+        }
       }
     </style>
-  </head>
-  <body>
-    <main>
-      <h1>Designs</h1>
-      <div class="grid">
-{
-          designs.map((d) => (
-            <a class="card" href={`/${d.slug}/`}>
-              <div class="preview">
-                <iframe src={`/${d.slug}/`} title={`${d.title} preview`} tabindex="-1" loading="lazy" />
-              </div>
-              <h2>{d.title}</h2>
-              <p>{d.summary}</p>
-            </a>
-          ))
-        }
-      </div>
-    </main>
-    <script>
-      const fit = (preview: HTMLElement) => {
-        const frame = preview.querySelector('iframe');
-        if (frame) frame.style.transform = `scale(${preview.clientWidth / 1280})`;
-      };
-      const observer = new ResizeObserver((entries) => entries.forEach((e) => fit(e.target as HTMLElement)));
-      document.querySelectorAll<HTMLElement>('.preview').forEach((preview) => {
-        fit(preview);
-        observer.observe(preview);
-      });
-    </script>
   </body>
 </html>

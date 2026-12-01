@@ -1,0 +1,9 @@
+:root {
+  --radius: 24px;
+  --gap: 12px;
+  --pad: 24px;
+  --border-width: 1px;
+
+  /* Style-private. */
+  --control-radius: 999px;
+}

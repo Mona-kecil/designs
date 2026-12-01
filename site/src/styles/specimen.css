@@ -1,0 +1,179 @@
+/* What every style shares: the base that reads the color and font tokens. Styles add shape and layout. */
+
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.6 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2,
+.display {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.2;
+}
+code {
+  padding: 0.1em 0.35em;
+  font: 0.9em var(--font-mono);
+  background: var(--surface-2);
+  border-radius: 0.35em;
+}
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+}
+
+.swatches {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.swatch {
+  display: flex;
+  align-items: flex-end;
+  min-height: 5.5rem;
+  padding: 0.75rem;
+  font: 0.75rem var(--font-mono);
+  color: var(--muted);
+}
+.swatch--on-text {
+  color: var(--surface);
+}
+.swatch--on-accent {
+  color: var(--on-accent);
+}
+
+.ink {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.display {
+  font-size: 2.6rem;
+  line-height: 1.1;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.button,
+.input {
+  height: 2.5rem;
+  padding: 0 1.1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+}
+.button {
+  color: var(--text);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.button--primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.input {
+  width: 100%;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface-2);
+}
+.input::placeholder {
+  color: var(--muted);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+}
+.segmented button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 1.9rem;
+  padding: 0 0.85rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+}
+.segmented button:has(svg) {
+  padding: 0;
+}
+.segmented button:hover,
+.segmented button[aria-pressed='true'] {
+  color: var(--text);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--border);
+}
+.list li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.reading p {
+  max-width: 62ch;
+}
+
+[data-embed] .theme-switch {
+  display: none;
+}

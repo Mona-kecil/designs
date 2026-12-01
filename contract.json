@@ -1,0 +1,10 @@
+{
+  "color": ["--bg", "--surface", "--surface-2", "--border", "--outline", "--text", "--muted", "--accent", "--on-accent"],
+  "font": ["--font-sans", "--font-heading", "--font-mono", "--heading-weight", "--heading-tracking"],
+  "knobs": {
+    "--radius": { "min": 0, "max": 40, "unit": "px" },
+    "--gap": { "min": 0, "max": 40, "unit": "px" },
+    "--pad": { "min": 8, "max": 48, "unit": "px" },
+    "--border-width": { "min": 0, "max": 6, "unit": "px" }
+  }
+}

@@ -1,0 +1,27 @@
+:root {
+  /* Palette: any number of shades, named however the theme likes. */
+  --mono-0: #ffffff;
+  --mono-1: #f4f4f4;
+  --mono-2: #ececec;
+  --mono-3: #e1e1e1;
+  --mono-4: #c4c4c4;
+  --mono-5: #a9a9ae;
+  --mono-6: #6b6b6b;
+  --mono-7: #3c3c41;
+  --mono-8: #34343a;
+  --mono-9: #2f2f33;
+  --mono-10: #242427;
+  --mono-11: #141416;
+  --mono-12: #0d0d0d;
+
+  /* Roles: the names every style uses. Each picks a shade for light and dark. */
+  --bg: light-dark(var(--mono-2), var(--mono-11));
+  --surface: light-dark(var(--mono-0), var(--mono-10));
+  --surface-2: light-dark(var(--mono-1), var(--mono-9));
+  --border: light-dark(var(--mono-3), var(--mono-7));
+  --outline: light-dark(transparent, var(--mono-8));
+  --text: light-dark(var(--mono-12), var(--mono-2));
+  --muted: light-dark(var(--mono-6), var(--mono-5));
+  --accent: light-dark(var(--mono-12), var(--mono-2));
+  --on-accent: light-dark(var(--mono-0), var(--mono-10));
+}

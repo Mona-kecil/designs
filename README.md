@@ -1,31 +1,45 @@
 # Designs
 
-Design directions I like. Each folder is the direction only: the rules and the token values. How to build it is up to each app.
+Mix-and-match design directions. Pick a **style**, a **color** theme, and a **font**, then tune the **knobs**. Every part follows one token contract, so any combination works, in any stack.
 
-Live at [design.monosodiums.com](https://design.monosodiums.com): an interactive demo of every design for people, and [`/llms.txt`](https://design.monosodiums.com/llms.txt) with every direction and token file for agents.
+Live at [design.monosodiums.com](https://design.monosodiums.com): a mixer with a live preview for people, and [`/llms.txt`](https://design.monosodiums.com/llms.txt) with every rule and token for agents.
 
-| Design | Look |
-|---|---|
-| [monotone-bento](monotone-bento/) | Monochrome bento tiles: shades of white in light mode, charcoal in dark mode, no accent hue |
+| Part | Options | Decides |
+|---|---|---|
+| [Style](styles/) | bento, brutal | Layout, shape, borders, shadows, and default knobs |
+| [Color](colors/) | monotone, sand, ocean | Surfaces, ink, accent, light and dark |
+| [Font](fonts/) | system, serif, mono | Families, heading weight, tracking |
+| Knobs | radius, gap, pad, border width | Overrides on top of the style |
 
-## Adding a design
+[Presets](presets/) name combinations worth keeping, like `monotone-bento`.
 
-Each folder holds:
+## Token contract
 
-- `README.md`: the direction, so the look survives any stack
-- `tokens.css`: colors and sizes
-- `demo.astro`: one example build with generic content
-- `scripts/check_contrast.py`: optional; CI runs it when present
+[`contract.json`](contract.json) lists the names every part agrees on.
 
-A folder with all three shows up on the site on its own, for people and for agents.
+- **Color roles:** `--bg`, `--surface`, `--surface-2`, `--border`, `--outline`, `--text`, `--muted`, `--accent`, `--on-accent`. A color theme maps each role to a shade for light and dark, and may define any number of palette shades beside them (monotone has 13).
+- **Font tokens:** `--font-sans`, `--font-heading`, `--font-mono`, `--heading-weight`, `--heading-tracking`.
+- **Knobs:** `--radius`, `--gap`, `--pad`, `--border-width`, in px.
+
+Styles use only these names, never literal colors or font families. That's what lets any color and font drop into any style.
+
+## Adding a part
+
+| Part | Folder | Files |
+|---|---|---|
+| Style | `styles/<name>/` | `README.md` (rules), `tokens.css` (knob defaults), `style.css` (one example build) |
+| Color | `colors/<name>/` | `README.md`, `tokens.css` (roles, plus any palette) |
+| Font | `fonts/<name>/` | `README.md`, `tokens.css` |
+| Preset | `presets/<name>.json` | `{ "title", "style", "color", "font", "knobs"? }` |
+
+`python3 scripts/check.py` checks every part against the contract and every color theme for contrast (text 4.5:1 on every surface, in light and dark), and says what to fix. CI runs it on every push. A new part shows up on the site on its own.
 
 ## Site
 
-The site in `site/` is built with [Astro](https://astro.build) and served as static files from Cloudflare Workers. Every push to `main` deploys once the checks pass. To work on it:
+`site/` is an [Astro](https://astro.build) site served as static files from Cloudflare Workers. Every push to `main` deploys once the checks pass.
 
 ```sh
 cd site
 npm install
-npm run dev      # local preview
-npx wrangler deploy   # deploy by hand
+npm run dev
 ```
