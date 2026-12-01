@@ -1,63 +1,35 @@
 # Monotone Bento
 
-A monochrome bento design direction: shades of white in light mode, shades of charcoal in dark mode, and no accent hue. Framework-free CSS plus a small script, so it drops into Astro, React, or plain HTML.
+Quiet monochrome tiles that lead with the answer and keep every number one click away.
 
-The principles live in [DIRECTION.md](DIRECTION.md). Open `index.html` for a demo.
+Values live in [`tokens.css`](tokens.css). [`demo/`](demo/) shows one way to build it.
 
-## Files
+## Color
 
-| File | What it holds |
-|---|---|
-| `tokens.css` | Every color as `light-dark()`, plus radius, spacing, fonts |
-| `bento.css` | Page base, bento grid, tiles, headline and stat tiles, segmented control, disclosure, density toggle |
-| `theme.js` | Theme (system/light/dark) and density (simple/advanced), saved in `localStorage` |
-| `scripts/check_contrast.py` | Checks every token pair in both themes and exits 1 on a failure |
+- **Monotone.** Light mode is shades of white, dark mode is shades of charcoal. No hue anywhere.
+- **Charcoal, not black.** Pure black flattens dark mode: surfaces become indistinguishable. Dark surfaces step `#141416 → #242427 → #2f2f33`, and tiles get a thin border in dark mode only.
+- **Emphasis is ink, not color.** The thing that matters gets the strongest ink (`--text`), heavier weight, or larger size. Everything else steps back to `--muted`.
+- **Contrast has floors, and a script enforces them.** Text 4.5:1, data marks 3:1, tile against page 1.12:1. A palette that looks good but fails `scripts/check_contrast.py` is wrong.
+- **Theme follows the system** by default, with a system / light / dark switch that remembers the choice.
 
-## Use
+## Layout
 
-```html
-<link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="bento.css" />
-<script src="theme.js"></script>
+- **Bento.** Tiles of different sizes on a 4-column grid (2 on phones), `0.75rem` gaps, `1.5rem` radius and padding (a little tighter on phones).
+- **Headline first.** The top-left tile spans 2×2 and states the conclusion in one large, bold sentence, set on `--surface-2` and anchored to the bottom. Stat tiles beside it carry the numbers behind it.
+- **Stat tiles** stack a muted label, one big tabular number, and a muted line of supporting figures.
+- **Width follows density.** Dense content (small multiples, wide tables) gets a full-width tile; a chart with one panel can share a row.
+- **Neighbors are even.** Tiles in the same row end at the same height. Size the content to match instead of leaving a hole.
+- **Controls are pills.** Segmented controls sit on `--surface-2`; the pressed option lifts onto `--surface` with full ink.
 
-<main class="page">
-  <div class="bento">
-    <article class="tile tile--span-2 tile--tall tile--headline">
-      <p class="headline">Ready to ship. Builds are 18% faster.</p>
-    </article>
-    <article class="tile tile--stat">
-      <p class="stat-label">Build time</p>
-      <p class="stat-value">3:12</p>
-      <p class="stat-sub">min · was 3:54</p>
-    </article>
-  </div>
-</main>
-```
+## Words
 
-### Tiles
+- **No explainer text.** If a label needs another sentence to make sense, rewrite the label. Subtitles state units or scope, never instructions.
+- **Plain labels over jargon** when both are exact (e.g. "No limit" instead of `None`).
 
-| Class | Effect |
-|---|---|
-| `tile` | Base tile |
-| `tile--span-2` | Half width on desktop, full on phones |
-| `tile--span-4` | Always full width |
-| `tile--tall` | Two rows on desktop |
-| `tile--grow` | Full width in advanced density |
-| `tile--headline` | One large statement, bottom-aligned, on `--surface-2` |
-| `tile--stat` | `stat-label`, `stat-value`, `stat-sub` |
+## Data
 
-### Theme and density
-
-Give buttons `data-set-theme="system|light|dark"` or `data-set-view="simple|advanced"` inside a `.segmented` group; `theme.js` keeps `aria-pressed` in sync. Elements with class `simple` show only in simple density, `advanced` only in advanced.
-
-### Data colors
-
-Use `--grid` and `--axis` for chart scaffolding and `--s1`…`--s6` for ordered series, faint to strong. Spread fewer series evenly across the ramp; a single series uses `--s6`.
-
-## Changing tokens
-
-Edit `tokens.css`, then run:
-
-```sh
-python3 scripts/check_contrast.py
-```
+- **Summary first, every result on demand.** A Simple / Advanced switch: Simple shows the answer and the shape of the data; Advanced shows every result, every table, and the code. Nothing is hidden, only folded.
+- **One measure, one axis direction.** If a metric is vertical in one chart, it is vertical in all of them.
+- **Gray ramp only for ordered data.** `--s1` (faint) to `--s6` (strong) maps low to high. Unordered categories get one ink plus direct labels.
+- **Mark the best, don't color it.** Ring the point, bold the row, use `--accent-soft` behind it.
+- **Scales are honest.** Panels that are compared share one y-scale, and the range is wide enough that noise looks like noise.

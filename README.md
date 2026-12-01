@@ -1,6 +1,6 @@
 # Designs
 
-Design directions I like, each in its own folder with tokens, layout CSS, a demo page, and the rules behind it.
+Design directions I like. Each folder is the direction only: the rules and the token values. How to build it is up to each app.
 
 | Design | Look |
 |---|---|
@@ -10,7 +10,7 @@ Design directions I like, each in its own folder with tokens, layout CSS, a demo
 
 Each folder holds:
 
-- `DIRECTION.md`: the principles, so the look survives a rewrite
+- `README.md`: the direction, so the look survives any stack
 - `tokens.css`: colors and sizes
-- `index.html`: a demo with generic content
+- `demo/`: one example build with generic content
 - `scripts/check_contrast.py`: optional; CI runs it when present
