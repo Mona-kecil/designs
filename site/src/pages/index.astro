@@ -1,3 +1,7 @@
+---
+import { designs } from '../lib/designs';
+---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -6,7 +10,7 @@
     <title>Designs</title>
     <link rel="icon" href="data:," />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Designs for agents" />
-    <style>
+    <style is:global>
       :root {
         color-scheme: light dark;
         --bg: light-dark(#ececec, #141416);
@@ -102,17 +106,28 @@
     <main>
       <h1>Designs</h1>
       <div class="grid">
-<!-- cards -->
+{
+          designs.map((d) => (
+            <a class="card" href={`/${d.slug}/`}>
+              <div class="preview">
+                <iframe src={`/${d.slug}/`} title={`${d.title} preview`} tabindex="-1" loading="lazy" />
+              </div>
+              <h2>{d.title}</h2>
+              <p>{d.summary}</p>
+            </a>
+          ))
+        }
       </div>
     </main>
     <script>
-      const fit = (preview) => {
-        preview.querySelector('iframe').style.transform = `scale(${preview.clientWidth / 1280})`;
+      const fit = (preview: HTMLElement) => {
+        const frame = preview.querySelector('iframe');
+        if (frame) frame.style.transform = `scale(${preview.clientWidth / 1280})`;
       };
-      const observer = new ResizeObserver((entries) => entries.forEach((e) => fit(e.target)));
-      document.querySelectorAll('.preview').forEach((p) => {
-        fit(p);
-        observer.observe(p);
+      const observer = new ResizeObserver((entries) => entries.forEach((e) => fit(e.target as HTMLElement)));
+      document.querySelectorAll<HTMLElement>('.preview').forEach((preview) => {
+        fit(preview);
+        observer.observe(preview);
       });
     </script>
   </body>

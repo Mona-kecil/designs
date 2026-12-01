@@ -1,0 +1,9 @@
+---
+import { designPaths, type Design } from '../../lib/designs';
+
+export const getStaticPaths = designPaths;
+
+const { Demo } = Astro.props.design as Design;
+---
+
+<Demo />

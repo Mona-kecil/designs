@@ -21,8 +21,16 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
       - name: Build the site
-        run: python3 scripts/build_site.py
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
 
   deploy:
     needs: check
@@ -31,9 +39,14 @@ jobs:
     concurrency: deploy
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.12'
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          workingDirectory: site

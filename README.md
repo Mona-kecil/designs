@@ -14,17 +14,18 @@ Each folder holds:
 
 - `README.md`: the direction, so the look survives any stack
 - `tokens.css`: colors and sizes
-- `demo/`: one example build with generic content
+- `demo.astro`: one example build with generic content
 - `scripts/check_contrast.py`: optional; CI runs it when present
 
-A folder with `README.md` and `demo/index.html` shows up on the site on its own.
+A folder with all three shows up on the site on its own, for people and for agents.
 
-## Deploy
+## Site
 
-Every push to `main` deploys once the contrast checks pass. To deploy by hand:
+The site in `site/` is built with [Astro](https://astro.build) and served as static files from Cloudflare Workers. Every push to `main` deploys once the checks pass. To work on it:
 
 ```sh
-npx wrangler deploy
+cd site
+npm install
+npm run dev      # local preview
+npx wrangler deploy   # deploy by hand
 ```
-
-This runs `scripts/build_site.py`, which builds `dist/` from every design folder and `site/index.html`.
