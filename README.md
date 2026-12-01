@@ -23,6 +23,11 @@ Live at [design.monosodiums.com](https://design.monosodiums.com): a mixer with a
 
 Styles use only these names, never literal colors or font families. That's what lets any color and font drop into any style.
 
+## Every combination
+
+- **No explainer text.** A heading, label, or button says it all. If it needs a second line to make sense, rewrite it instead of adding a tagline, subtitle, or description.
+- **Readable before beautiful.** Text and muted ink pass 4.5:1 on every surface, in light and dark.
+
 ## Adding a part
 
 | Part | Folder | Files |

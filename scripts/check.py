@@ -9,6 +9,7 @@ Exits 1 on any failure, and each failure says what to fix:
   styles/<name>/tokens.css   defines every shape and spacing knob, inside its range
   styles/<name>/style.css    uses no literal colors or font names, only the contract's tokens
   presets/<name>.json        names a style, color, font, and font roles that exist
+  site/src/templates/*.astro  puts no explainer line under a heading: rewrite the heading instead
 """
 import json
 import re
@@ -118,6 +119,17 @@ def check_style(folder):
             fail(css, f"font-family: {value.strip()}; use --font-heading, --font-body, --font-ui, or --font-mono")
 
 
+# A heading followed straight away by a muted or lede line is a tagline or an explainer.
+EXPLAINER = re.compile(r"</h[1-3]>\s*<(?:p|span) class=\"[^\"]*\b(?:muted|lede)\b")
+
+
+def check_templates():
+    for template in sorted((ROOT / "site" / "src" / "templates").glob("*.astro")):
+        for m in EXPLAINER.finditer(template.read_text()):
+            line = template.read_text().count("\n", 0, m.start()) + 1
+            fail(template, f"line {line}: explainer text under a heading; cut it, or rewrite the heading so it stands alone")
+
+
 def main():
     names = {}
     for kind in ("styles", "colors", "fonts"):
@@ -148,6 +160,8 @@ def main():
                 fail(preset, f"unknown font role {role}; roles are {', '.join(CONTRACT['fontRoles'])}")
             elif font not in names["fonts"]:
                 fail(preset, f"roles.{role} must be one of {', '.join(names['fonts'])}")
+
+    check_templates()
 
     counts = ", ".join(f"{len(v)} {k}" for k, v in names.items())
     if failures:

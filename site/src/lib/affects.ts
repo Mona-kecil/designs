@@ -1,8 +1,8 @@
 // Which elements each mixer control changes, so hovering a control can point at them in the preview.
 export const AFFECTS: Record<string, string> = {
   'role:heading': 'h1, h2, h3, .display, .stat-value, .price, .brand, .quote',
-  'role:body': '.prose p, .lede, .list p, td, .checks li, .muted:not(.stat-label)',
-  'role:ui': 'button, input, textarea, select, label, th, .badge, .nav-links, .kicker, .stat-label',
+  'role:body': '.prose p, .list p, td, .checks li, .muted:not(.stat-label)',
+  'role:ui': 'button, input, textarea, select, label, th, .badge, .nav-links, .stat-label',
   'role:mono': 'code, pre, .mono',
   '--text-base': 'p, li, td, button, input, textarea',
   '--scale-ratio': 'h1, h2, h3, .display, .stat-value, .price, .quote',

@@ -88,7 +88,6 @@ th,
 .badge,
 .ui,
 .nav-links,
-.kicker,
 .stat-label {
   font-family: var(--font-ui);
 }
@@ -403,11 +402,6 @@ textarea.input {
 .hero .display {
   max-width: 15ch;
 }
-.lede {
-  max-width: 46ch;
-  color: var(--muted);
-  font-size: calc(var(--text-base) * pow(var(--scale-ratio), 0.5));
-}
 .icon {
   display: grid;
   place-items: center;
@@ -467,12 +461,6 @@ textarea.input {
 .prose blockquote {
   padding-left: 1rem;
   border-left: 3px solid var(--accent);
-}
-.kicker {
-  color: var(--muted);
-  font-size: calc(var(--text-base) / var(--scale-ratio));
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* Preview plumbing */

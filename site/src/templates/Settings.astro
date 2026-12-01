@@ -1,8 +1,8 @@
 ---
 const toggles = [
-  ['Product updates', 'News about features and improvements', true],
-  ['Weekly summary', 'A digest of activity every Monday', true],
-  ['Mentions', 'When someone mentions you in a comment', false],
+  ['Product updates', true],
+  ['Weekly summary', true],
+  ['Mentions', false],
 ] as const;
 ---
 
@@ -25,12 +25,9 @@ const toggles = [
       <h2>Notifications</h2>
       <ul class="list">
         {
-          toggles.map(([title, text, on]) => (
+          toggles.map(([title, on]) => (
             <li>
-              <span>
-                <p>{title}</p>
-                <p class="muted small">{text}</p>
-              </span>
+              <p>{title}</p>
               <button type="button" class="switch" role="switch" aria-checked={on ? 'true' : 'false'} aria-label={title} />
             </li>
           ))
@@ -55,10 +52,7 @@ const toggles = [
 
     <section class="block block--full">
       <div class="block-head">
-        <span>
-          <h2>Delete account</h2>
-          <p class="muted">Removes your projects and notes for good.</p>
-        </span>
+        <h2>Account</h2>
         <button type="button" class="button">Delete account</button>
       </div>
     </section>

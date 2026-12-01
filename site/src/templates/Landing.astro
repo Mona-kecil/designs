@@ -1,9 +1,9 @@
 ---
 const features = [
-  ['Fast by default', 'Pages load in under a second, even on slow phones.', 'M13 2 3 14h9l-1 8 10-12h-9z'],
-  ['Private', 'Your data stays in your account. No trackers, no ads.', 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z'],
-  ['Works offline', 'Keep writing on a plane. It syncs when you land.', 'M4 14a8 8 0 0 1 16 0M8 18h8'],
-  ['Team ready', 'Share a space, assign tasks, and see who changed what.', 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+  ['Fast on any phone', 'M13 2 3 14h9l-1 8 10-12h-9z'],
+  ['No trackers', 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z'],
+  ['Works offline', 'M4 14a8 8 0 0 1 16 0M8 18h8'],
+  ['Built for teams', 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
 ];
 ---
 
@@ -16,9 +16,7 @@ const features = [
 
   <div class="layout">
     <section class="block block--full block--accent hero">
-      <span class="badge">New · Version 3.0</span>
       <h1 class="display">Plan less. Ship calmer.</h1>
-      <p class="lede">One quiet place for your notes, tasks, and launches, so the team can stop chasing updates.</p>
       <div class="row">
         <button type="button" class="button button--primary">Start free</button>
         <button type="button" class="button">Book a demo</button>
@@ -26,7 +24,7 @@ const features = [
     </section>
 
     {
-      features.map(([title, text, path]) => (
+      features.map(([title, path]) => (
         <section class="block">
           <span class="icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -34,7 +32,6 @@ const features = [
             </svg>
           </span>
           <h3>{title}</h3>
-          <p class="muted">{text}</p>
         </section>
       ))
     }
@@ -46,7 +43,7 @@ const features = [
       <button type="button" class="button">Start free</button>
     </section>
     <section class="block block--wide block--accent">
-      <div class="block-head"><h2>Pro</h2><span class="badge badge--accent">Popular</span></div>
+      <h2>Pro</h2>
       <p class="price">$12 <span class="muted small">/ month</span></p>
       <ul class="checks"><li>Unlimited projects</li><li>Version history</li><li>Priority support</li></ul>
       <button type="button" class="button button--primary">Go Pro</button>
@@ -54,7 +51,7 @@ const features = [
 
     <section class="block block--full">
       <blockquote class="quote">“We cut our weekly sync from an hour to ten minutes. Everyone just knows where things are.”</blockquote>
-      <span class="who"><span class="avatar">LH</span><span><p>Lena Hart</p><p class="muted small">Head of Product, Fieldnote</p></span></span>
+      <span class="who"><span class="avatar">LH</span><p>Lena Hart</p></span>
     </section>
   </div>
 

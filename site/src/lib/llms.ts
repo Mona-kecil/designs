@@ -28,6 +28,10 @@ const head = `# Designs
 - Machine-readable: ${ORIGIN}/contract.json
 
 Every color theme passes these floors in light and dark: text and muted on every surface 4.5:1, on-accent on accent 4.5:1, accent on surface 3:1.
+
+## Rules for every combination
+
+- No explainer text. A heading, label, or button says it all. If it needs a second line to make sense, rewrite it instead of adding a tagline, subtitle, or description.
 `;
 
 const componentLine = (c: Component) => {

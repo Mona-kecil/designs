@@ -47,7 +47,6 @@ const orders = [
     <section class="block block--wide block--tall">
       <div class="block-head">
         <h2>Revenue</h2>
-        <span class="muted small">Last 12 weeks</span>
       </div>
       <div class="chart" aria-hidden="true">
         {bars.map((h, i) => <span class={i === bars.length - 1 ? 'is-current' : undefined} style={`height: ${h}%`} />)}
