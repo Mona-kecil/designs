@@ -1,0 +1,134 @@
+---
+import { designs } from '../lib/designs';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Designs</title>
+    <link rel="icon" href="data:," />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Designs for agents" />
+    <style is:global>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ececec, #141416);
+        --surface: light-dark(#ffffff, #242427);
+        --border: light-dark(#e1e1e1, #3c3c41);
+        --tile-border: light-dark(transparent, #34343a);
+        --text: light-dark(#0d0d0d, #ececee);
+        --muted: light-dark(#6b6b6b, #a9a9ae);
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 1rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      main {
+        display: grid;
+        gap: 1.5rem;
+        max-width: 76rem;
+        margin: 0 auto;
+        padding: 2rem 1rem 4rem;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2rem);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+        gap: 0.75rem;
+      }
+      .card {
+        display: grid;
+        gap: 0.4rem;
+        padding: 0.75rem 0.75rem 1.25rem;
+        color: inherit;
+        text-decoration: none;
+        background: var(--surface);
+        border: 1px solid var(--tile-border);
+        border-radius: 1.5rem;
+      }
+      .card:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+      .card h2 {
+        margin-top: 0.6rem;
+        padding: 0 0.5rem;
+        font-size: 1.15rem;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+      }
+      .card p {
+        padding: 0 0.5rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .preview {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+      }
+      .preview iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1280px;
+        height: 800px;
+        border: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .card:hover .preview {
+        border-color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Designs</h1>
+      <div class="grid">
+{
+          designs.map((d) => (
+            <a class="card" href={`/${d.slug}/`}>
+              <div class="preview">
+                <iframe src={`/${d.slug}/`} title={`${d.title} preview`} tabindex="-1" loading="lazy" />
+              </div>
+              <h2>{d.title}</h2>
+              <p>{d.summary}</p>
+            </a>
+          ))
+        }
+      </div>
+    </main>
+    <script>
+      const fit = (preview: HTMLElement) => {
+        const frame = preview.querySelector('iframe');
+        if (frame) frame.style.transform = `scale(${preview.clientWidth / 1280})`;
+      };
+      const observer = new ResizeObserver((entries) => entries.forEach((e) => fit(e.target as HTMLElement)));
+      document.querySelectorAll<HTMLElement>('.preview').forEach((preview) => {
+        fit(preview);
+        observer.observe(preview);
+      });
+    </script>
+  </body>
+</html>

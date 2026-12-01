@@ -1,3 +1,7 @@
+---
+import './tokens.css';
+---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -5,14 +9,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Monotone Bento</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="../tokens.css" />
-    <script>
+    <script is:inline>
       try {
         const t = localStorage.getItem('theme');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch {}
     </script>
-    <style>
+    <style is:global>
       *,
       *::before,
       *::after {
@@ -324,7 +327,7 @@
       </div>
     </main>
 
-    <script>
+    <script is:inline>
       (() => {
         const root = document.documentElement;
         const sync = () => {
