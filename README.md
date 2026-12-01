@@ -37,7 +37,19 @@ Styles use only these names, never literal colors or font families. That's what 
 | Font | `fonts/<name>/` | `README.md`, `tokens.css` (roles, plus base size and scale) |
 | Preset | `presets/<name>.json` | `{ "title", "style", "color", "font", "roles"?, "knobs"? }` |
 
-`python3 scripts/check.py` checks every part against the contract and every color theme for contrast (text 4.5:1 on every surface, in light and dark), and says what to fix. CI runs it on every push. A new part shows up on the site on its own.
+## Checks
+
+Three layers, from cheap and certain to slow and judging. Only hard breaks block; design judgment warns.
+
+| Layer | Runs | Blocks on | Warns on |
+|---|---|---|---|
+| `scripts/check.py` | Every commit, CI | Broken token contract, contrast below the floors | Explainer line under a heading, label beside a heading |
+| `site/scripts/render-check.mjs` | Commits that touch the site or a part, CI | Page scrolls sideways, build fails | Hole in the grid, block with a big empty area |
+| `site/scripts/design-review.mjs` | Commits that touch the site or a part, locally | Never | Anything a reviewer reading the rules and screenshots would flag |
+
+The design review runs `claude -p` on your own login, so it never runs in CI. Skip it with `SKIP_DESIGN_REVIEW=1 git commit`. `npm install` in `site/` turns the pre-commit hook on.
+
+A new part shows up on the site on its own.
 
 ## Site
 

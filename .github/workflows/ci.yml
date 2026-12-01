@@ -24,6 +24,9 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Render every template in every style
+        working-directory: site
+        run: node scripts/render-check.mjs
 
   deploy:
     needs: check

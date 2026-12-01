@@ -5,7 +5,7 @@ const stats = [
   ['Conversion', '3.8%', '−0.2%'],
   ['Avg. order', '$64.20', '+$1.80'],
 ];
-const bars = [38, 52, 44, 61, 57, 70, 66, 74, 69, 82, 78, 91];
+const bars = [52, 61, 57, 70, 66, 48, 91];
 const activity = [
   ['AM', 'Ana Moreno', 'Upgraded to Pro', '2m'],
   ['JK', 'Jonas Keller', 'Invited 3 teammates', '18m'],
@@ -51,7 +51,7 @@ const orders = [
       <div class="chart" aria-hidden="true">
         {bars.map((h, i) => <span class={i === bars.length - 1 ? 'is-current' : undefined} style={`height: ${h}%`} />)}
       </div>
-      <div class="chart-axis"><span>Sep</span><span>Oct</span><span>Nov</span></div>
+      <div class="chart-axis"><span>Mon</span><span>Thu</span><span>Sun</span></div>
     </section>
 
     <section class="block block--wide block--tall">

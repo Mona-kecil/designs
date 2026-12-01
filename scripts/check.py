@@ -2,14 +2,16 @@
 
     python3 scripts/check.py
 
-Exits 1 on any failure, and each failure says what to fix:
+Exits 1 on a failure (a hard break), and each one says what to fix:
   colors/<name>/tokens.css   defines every color role as light-dark(light, dark) and passes the contrast floors;
                              any number of palette shades may sit beside the roles
   fonts/<name>/tokens.css    defines every font role as a literal value, plus the type knobs
   styles/<name>/tokens.css   defines every shape and spacing knob, inside its range
   styles/<name>/style.css    uses no literal colors or font names, only the contract's tokens
   presets/<name>.json        names a style, color, font, and font roles that exist
-  site/src/templates/*.astro  puts no explainer line under a heading: rewrite the heading instead
+
+Design judgment only warns, never fails:
+  site/src/templates/*.astro  no explainer line under a heading, no label pinned beside one
 """
 import json
 import re
@@ -30,10 +32,15 @@ CONTRAST = [
 ]
 
 failures = []
+warnings = []
 
 
 def fail(path, message):
     failures.append(f"{path.relative_to(ROOT)}: {message}")
+
+
+def warn(path, message):
+    warnings.append(f"{path.relative_to(ROOT)}: {message}")
 
 
 def declarations(path):
@@ -119,15 +126,25 @@ def check_style(folder):
             fail(css, f"font-family: {value.strip()}; use --font-heading, --font-body, --font-ui, or --font-mono")
 
 
-# A heading followed straight away by a muted or lede line is a tagline or an explainer.
-EXPLAINER = re.compile(r"</h[1-3]>\s*<(?:p|span) class=\"[^\"]*\b(?:muted|lede)\b")
+# Patterns that usually mean slop. They only warn: a question and its answer, say, is fine.
+JUDGMENT = [
+    (
+        re.compile(r"</h[1-3]>\s*<(?:p|span) class=\"[^\"]*\b(?:muted|lede)\b"),
+        "muted line under a heading; if it explains the heading, cut it or rewrite the heading",
+    ),
+    (
+        re.compile(r"</h[1-3]>\s*(?:<div[^>]*>\s*)?(?:\{[^<]*)?<span class=\"badge"),
+        "badge beside a heading; if it's a label (Popular, New, Step 2 of 4), cut it",
+    ),
+]
 
 
 def check_templates():
     for template in sorted((ROOT / "site" / "src" / "templates").glob("*.astro")):
-        for m in EXPLAINER.finditer(template.read_text()):
-            line = template.read_text().count("\n", 0, m.start()) + 1
-            fail(template, f"line {line}: explainer text under a heading; cut it, or rewrite the heading so it stands alone")
+        text = template.read_text()
+        for pattern, message in JUDGMENT:
+            for m in pattern.finditer(text):
+                warn(template, f"line {text.count(chr(10), 0, m.start()) + 1}: {message}")
 
 
 def main():
@@ -164,6 +181,8 @@ def main():
     check_templates()
 
     counts = ", ".join(f"{len(v)} {k}" for k, v in names.items())
+    if warnings:
+        print("\n".join(f"warn  {w}" for w in warnings) + "\n")
     if failures:
         print("\n".join(failures))
         print(f"\n{len(failures)} problem(s) across {counts}.")
