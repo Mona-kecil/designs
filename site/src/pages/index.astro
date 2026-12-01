@@ -36,7 +36,12 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
     <meta property="og:title" content="Designs" />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={ORIGIN} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={`${ORIGIN}/og.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Designs" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`${ORIGIN}/og.png`} />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Designs for agents" />
     <style is:inline set:html={scopedCss(['colors', 'fonts'])}></style>
     <script is:inline>
