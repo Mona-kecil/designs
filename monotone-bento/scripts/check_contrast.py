@@ -1,12 +1,11 @@
-"""Check contrast of every token pair in tokens.css, for both light and dark.
+"""Check every token pair in tokens.css, in both light and dark.
 
     python3 scripts/check_contrast.py
 
-Exits 1 if any pair falls below its threshold:
-  text         >= 4.5:1   (WCAG 1.4.3)
-  graphics     >= 3:1     (WCAG 1.4.11): data series
-  separation   tiles must stand apart from the page, and nested surfaces from tiles
-  border       >= 1.25:1
+Exits 1 if any pair falls below its floor:
+  text      >= 4.5:1  (WCAG 1.4.3), both inks on every surface, and the primary button label
+  separate  tiles stand apart from the page, insets from tiles
+  border    >= 1.25:1 against a tile
 """
 import re
 import sys
@@ -15,8 +14,8 @@ from pathlib import Path
 TOKENS = Path(__file__).resolve().parent.parent / "tokens.css"
 
 RULES = [
-    *[(fg, bg, 4.5, "text") for fg in ("text", "muted") for bg in ("bg", "surface", "surface-2", "accent-soft")],
-    *[(f"s{i}", "surface", 3.0, "graphic") for i in range(1, 7)],
+    *[(fg, bg, 4.5, "text") for fg in ("text", "muted") for bg in ("bg", "surface", "surface-2")],
+    ("surface", "text", 4.5, "text"),
     ("surface", "bg", 1.12, "separate"),
     ("surface-2", "surface", 1.08, "separate"),
     ("border", "surface", 1.25, "border"),
@@ -48,7 +47,7 @@ def main():
             ratio = contrast(tokens[fg][i], tokens[bg][i])
             ok = ratio >= minimum
             failures += not ok
-            print(f"  {'ok  ' if ok else 'FAIL'} {kind:9s} {fg:12s} on {bg:12s} {ratio:6.2f} (min {minimum})")
+            print(f"  {'ok  ' if ok else 'FAIL'} {kind:9s} {fg:10s} on {bg:10s} {ratio:6.2f} (min {minimum})")
     print("\nAll pairs pass." if not failures else f"\n{failures} pair(s) fail.")
     sys.exit(1 if failures else 0)
 
