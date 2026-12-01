@@ -37,7 +37,6 @@ const templates = TEMPLATES.map(([name]) => name);
         for (const token of applied) root.style.setProperty(token, mix.overrides[token]);
         if (mix.theme === 'light' || mix.theme === 'dark') root.dataset.theme = mix.theme;
         else delete root.dataset.theme;
-        document.title = mix.title ?? 'Preview';
         const template = templates.includes(mix.template) ? mix.template : templates[0];
         document.querySelectorAll('[data-template]').forEach((t) => (t.hidden = t.dataset.template !== template));
         requestAnimationFrame(reportContrast);
@@ -82,7 +81,6 @@ const templates = TEMPLATES.map(([name]) => name);
         font: params.get('font') ?? root.dataset.font,
         theme: params.get('theme') ?? 'system',
         template: params.get('template') ?? templates[0],
-        title: params.get('title') ?? undefined,
         overrides: {},
       };
       addEventListener('message', (e) => {

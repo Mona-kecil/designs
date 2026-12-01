@@ -11,7 +11,7 @@ Exits 1 on a failure (a hard break), and each one says what to fix:
   presets/<name>.json        names a style, color, font, and font roles that exist
 
 Design judgment only warns, never fails:
-  site/src/templates/*.astro  no explainer line under a heading, no label pinned beside one
+  site/src/{templates,pages}/*.astro  no explainer line under a heading, no label beside one, no · separators
 """
 import json
 import re
@@ -133,6 +133,10 @@ JUDGMENT = [
         "muted line under a heading; if it explains the heading, cut it or rewrite the heading",
     ),
     (
+        re.compile(r"[·•]| \| (?=[^|\n]*<)"),
+        "separator character between items; separate them with layout and spacing instead",
+    ),
+    (
         re.compile(r"</h[1-3]>\s*(?:<div[^>]*>\s*)?(?:\{[^<]*)?<span class=\"badge"),
         "badge beside a heading; if it's a label (Popular, New, Step 2 of 4), cut it",
     ),
@@ -140,7 +144,8 @@ JUDGMENT = [
 
 
 def check_templates():
-    for template in sorted((ROOT / "site" / "src" / "templates").glob("*.astro")):
+    site = ROOT / "site" / "src"
+    for template in sorted([*(site / "templates").glob("*.astro"), *(site / "pages").glob("*.astro")]):
         text = template.read_text()
         for pattern, message in JUDGMENT:
             for m in pattern.finditer(text):

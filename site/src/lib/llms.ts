@@ -37,9 +37,9 @@ Every color theme passes these floors in light and dark: text and muted on every
 const componentLine = (c: Component) => {
   const files = Object.keys(c.files)
     .filter((f) => f !== 'README.md')
-    .map((f) => `${f}: ${ORIGIN}/${c.kind}/${c.name}/${f}`)
-    .join(' · ');
-  return `- [${c.title}](${ORIGIN}/${c.kind}/${c.name}/README.md): ${c.summary}\n  ${files}`;
+    .map((f) => `  - ${f}: ${ORIGIN}/${c.kind}/${c.name}/${f}`)
+    .join('\n');
+  return `- [${c.title}](${ORIGIN}/${c.kind}/${c.name}/README.md): ${c.summary}\n${files}`;
 };
 
 const presetLine = (p: Preset) =>
@@ -77,7 +77,8 @@ export const presetMarkdown = (p: Preset) => {
   const parts = [find('styles', p.style), find('colors', p.color), find('fonts', p.font), ...Object.values(p.roles).map((f) => find('fonts', f))].filter((c, i, all) => all.indexOf(c) === i);
   return `# ${p.title}
 
-${parts.map((c) => `${c.title} ${c.kind.slice(0, -1)}`).join(' · ')}. Live preview: ${previewUrl(p)}
+${parts.map((c) => `- ${c.kind.slice(0, -1)}: ${c.title}`).join('\n')}
+- Live preview: ${previewUrl(p)}
 
 ## Tokens
 

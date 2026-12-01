@@ -35,10 +35,7 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
   <body>
     <div class="app">
       <aside class="panel" aria-label="Mixer">
-        <header class="panel-head">
-          <h1>Designs</h1>
-          <p class="mix-title" data-mix-title>{start.title}</p>
-        </header>
+        <h1>Designs</h1>
 
         <section class="group">
           <h2>Preset</h2>
@@ -142,9 +139,11 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           <pre class="tokens" data-tokens></pre>
           <div class="actions">
             <button type="button" class="action" data-copy>Copy</button>
-            <span class="rules">
-              Rules:{' '}<a data-rules="style" href="#">style</a>{' · '}<a data-rules="color" href="#">color</a>{' · '}<a data-rules="font" href="#">font</a>
-            </span>
+            <nav class="rules" aria-label="Rules">
+              <a data-rules="style" href="#">style</a>
+              <a data-rules="color" href="#">color</a>
+              <a data-rules="font" href="#">font</a>
+            </nav>
           </div>
         </details>
       </aside>
@@ -196,7 +195,6 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         knobsOwnedBy,
         mixFromQuery,
         mixQuery,
-        mixTitle,
         overrides,
         sameMix,
         type Knob,
@@ -220,7 +218,6 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       let theme = root.dataset.theme ?? 'system';
 
       const matchingPreset = () => presets.find((p) => sameMix(parts, p, mix));
-      const title = () => matchingPreset()?.title ?? mixTitle(parts, mix);
       const send = (message: unknown) => frame.contentWindow?.postMessage(message, location.origin);
       const press = (selector: string, on: (el: HTMLElement) => boolean, attr = 'aria-pressed') =>
         $$(selector).forEach((el) => el.setAttribute(attr, String(on(el))));
@@ -242,12 +239,11 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           $<HTMLSelectElement>(`[data-role="${role}"]`).value = mix.roles[role] ?? '';
           $(`[data-undo-role="${role}"]`).hidden = !mix.roles[role];
         }
-        $('[data-mix-title]').textContent = title();
         $('[data-tokens]').textContent = formatTokens(parts, mix);
         for (const key of ['style', 'color', 'font'] as const) {
           const link = $<HTMLAnchorElement>(`[data-rules="${key}"]`);
           link.href = `/${key}s/${mix[key]}/README.md`;
-          link.textContent = parts[`${key}s:${mix[key]}`]!.title;
+          link.textContent = `${parts[`${key}s:${mix[key]}`]!.title} rules`;
         }
         $('[data-viewport-frame]').dataset.viewportFrame = viewport;
 
@@ -255,7 +251,7 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         else delete root.dataset.theme;
         send({
           type: 'mix',
-          mix: { style: mix.style, color: mix.color, font: mix.font, overrides: overrides(parts, mix), theme, template, title: title() },
+          mix: { style: mix.style, color: mix.color, font: mix.font, overrides: overrides(parts, mix), theme, template },
         });
 
         const query = mixQuery(mix);
@@ -405,12 +401,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         background: var(--surface);
         border-right: 1px solid var(--outline);
       }
-      .panel-head h1 {
+      .panel h1 {
         font-size: 1.4rem;
         letter-spacing: -0.025em;
-      }
-      .mix-title {
-        color: var(--muted);
       }
       .group,
       .sub {
@@ -580,7 +573,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         gap: 0.5rem;
       }
       .rules {
-        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.9rem;
         font-size: 0.8rem;
       }
       .rules a {
