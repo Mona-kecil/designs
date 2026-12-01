@@ -11,9 +11,22 @@ The principles live in [DIRECTION.md](DIRECTION.md). Open `index.html` for a dem
 | `tokens.css` | Every color as `light-dark()`, plus radius, spacing, fonts |
 | `bento.css` | Page base, bento grid, tiles, headline and stat tiles, segmented control, disclosure, density toggle |
 | `theme.js` | Theme (system/light/dark) and density (simple/advanced), saved in `localStorage` |
+| `tailwind.css` | The tokens as Tailwind v4 utilities |
 | `scripts/check_contrast.py` | Checks every token pair in both themes and exits 1 on a failure |
 
 ## Use
+
+### Tailwind v4
+
+```css
+@import 'tailwindcss';
+@import './design/tokens.css';
+@import './design/tailwind.css';
+```
+
+Every token becomes a utility: `bg-bg`, `bg-surface`, `bg-surface-2`, `text-text`, `text-muted`, `border-border`, `border-tile-border`, `bg-accent-soft`, `stroke-s1`…`stroke-s6`, `rounded-tile`, `p-tile`, `gap-bento`. Skip `dark:` variants; the tokens switch on their own. Add `bento.css` too if you want the ready-made grid and tile classes below.
+
+### Plain HTML, Svelte, Astro, React
 
 ```html
 <link rel="stylesheet" href="tokens.css" />
