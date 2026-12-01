@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { findChrome } from './chrome.mjs';
 
 const SITE = new URL('..', import.meta.url).pathname;
 const DIST = join(SITE, 'dist');
@@ -20,17 +21,6 @@ const styles = readdirSync(join(ROOT, 'styles')).filter((n) => statSync(join(ROO
 const templates = [...readFileSync(join(SITE, 'src/lib/affects.ts'), 'utf8').matchAll(/\['(\w+)', '[^']+'\]/g)].map((m) => m[1]);
 const VIEWPORTS = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } };
 
-function findChrome() {
-  const candidates = [
-    process.env.CHROME_PATH,
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ];
-  return candidates.find((p) => p && existsSync(p));
-}
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 function serve() {

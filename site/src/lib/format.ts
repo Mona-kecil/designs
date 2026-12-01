@@ -69,12 +69,6 @@ export function formatTokens(parts: Parts, mix: Mix) {
   return `:root {\n  color-scheme: light dark;\n\n${blocks.join('\n\n')}\n}\n`;
 }
 
-export function mixTitle(parts: Parts, mix: Mix) {
-  const font = part(parts, 'fonts', mix.font).title;
-  const swapped = Object.keys(mix.roles).length ? `${font}+` : font;
-  return [part(parts, 'styles', mix.style).title, part(parts, 'colors', mix.color).title, swapped].join(' · ');
-}
-
 /** URL query for a mix: style, color, font, then any role or knob that differs. */
 export function mixQuery(mix: Mix) {
   const query = new URLSearchParams({ style: mix.style, color: mix.color, font: mix.font });

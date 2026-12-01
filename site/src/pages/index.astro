@@ -1,5 +1,5 @@
 ---
-import { contract, ofKind, parts, presets, scopedCss } from '../lib/catalog';
+import { ORIGIN, contract, ofKind, parts, presets, scopedCss } from '../lib/catalog';
 import { ROLES } from '../lib/format';
 import { TEMPLATES } from '../lib/affects';
 
@@ -11,6 +11,7 @@ const knobsIn = (group: string) =>
   Object.entries(contract.knobs)
     .filter(([, spec]) => spec.group === group)
     .map(([name, spec]) => ({ name, ...spec }));
+const description = 'Monotone bento design direction, with a live preview for people and rules and tokens for agents.';
 const roleLabels: Record<string, string> = { heading: 'Heading', body: 'Body', ui: 'Interface', mono: 'Code' };
 const data = { parts, presets };
 const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: start.color, font: start.font });
@@ -22,7 +23,25 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Designs</title>
-    <link rel="icon" href="data:," />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={ORIGIN} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#242427" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Designs" />
+    <meta property="og:title" content="Designs" />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={ORIGIN} />
+    <meta property="og:image" content={`${ORIGIN}/og.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Designs" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`${ORIGIN}/og.png`} />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Designs for agents" />
     <style is:inline set:html={scopedCss(['colors', 'fonts'])}></style>
     <script is:inline>
@@ -35,18 +54,21 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
   <body>
     <div class="app">
       <aside class="panel" aria-label="Mixer">
-        <header class="panel-head">
-          <h1>Designs</h1>
-          <p class="mix-title" data-mix-title>{start.title}</p>
-        </header>
+        <h1>Designs</h1>
 
+        {
+          presets.length > 1 && (
         <section class="group">
           <h2>Preset</h2>
           <div class="options">
             {presets.map((p) => <button type="button" data-preset={p.name} aria-pressed={p.name === start.name ? 'true' : 'false'}>{p.title}</button>)}
           </div>
         </section>
+          )
+        }
 
+        {
+          styles.length > 1 && (
         <section class="group">
           <h2>Style</h2>
           <div class="options">
@@ -59,7 +81,11 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
             }
           </div>
         </section>
+          )
+        }
 
+        {
+          colors.length > 1 && (
         <section class="group">
           <h2>Color</h2>
           <div class="options">
@@ -78,9 +104,13 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           </div>
           <p class="contrast" data-contrast aria-live="polite"></p>
         </section>
+          )
+        }
 
         <details class="group" open>
           <summary><h2>Typography</h2></summary>
+          {
+            fonts.length > 1 && (
           <div class="options">
             {
               fonts.map((c) => (
@@ -90,6 +120,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
               ))
             }
           </div>
+            )
+          }
           {
             knobsIn('type').map((k) => (
               <div class="knob" data-affects={k.name}>
@@ -100,6 +132,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
               </div>
             ))
           }
+          {
+            fonts.length > 1 && (
           <details class="sub">
             <summary>Per role</summary>
             {
@@ -116,6 +150,8 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
               ))
             }
           </details>
+            )
+          }
         </details>
 
         {
@@ -142,9 +178,11 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           <pre class="tokens" data-tokens></pre>
           <div class="actions">
             <button type="button" class="action" data-copy>Copy</button>
-            <span class="rules">
-              Rules:{' '}<a data-rules="style" href="#">style</a>{' · '}<a data-rules="color" href="#">color</a>{' · '}<a data-rules="font" href="#">font</a>
-            </span>
+            <nav class="rules" aria-label="Rules">
+              <a data-rules="style" href="#">style</a>
+              <a data-rules="color" href="#">color</a>
+              <a data-rules="font" href="#">font</a>
+            </nav>
           </div>
         </details>
       </aside>
@@ -196,7 +234,6 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         knobsOwnedBy,
         mixFromQuery,
         mixQuery,
-        mixTitle,
         overrides,
         sameMix,
         type Knob,
@@ -220,7 +257,6 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       let theme = root.dataset.theme ?? 'system';
 
       const matchingPreset = () => presets.find((p) => sameMix(parts, p, mix));
-      const title = () => matchingPreset()?.title ?? mixTitle(parts, mix);
       const send = (message: unknown) => frame.contentWindow?.postMessage(message, location.origin);
       const press = (selector: string, on: (el: HTMLElement) => boolean, attr = 'aria-pressed') =>
         $$(selector).forEach((el) => el.setAttribute(attr, String(on(el))));
@@ -239,15 +275,16 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
           $(`[data-undo="${knob}"]`).hidden = !mix.knobs[knob];
         }
         for (const role of ROLES) {
-          $<HTMLSelectElement>(`[data-role="${role}"]`).value = mix.roles[role] ?? '';
+          const select = document.querySelector<HTMLSelectElement>(`[data-role="${role}"]`);
+          if (!select) continue;
+          select.value = mix.roles[role] ?? '';
           $(`[data-undo-role="${role}"]`).hidden = !mix.roles[role];
         }
-        $('[data-mix-title]').textContent = title();
         $('[data-tokens]').textContent = formatTokens(parts, mix);
         for (const key of ['style', 'color', 'font'] as const) {
           const link = $<HTMLAnchorElement>(`[data-rules="${key}"]`);
           link.href = `/${key}s/${mix[key]}/README.md`;
-          link.textContent = parts[`${key}s:${mix[key]}`]!.title;
+          link.textContent = `${parts[`${key}s:${mix[key]}`]!.title} rules`;
         }
         $('[data-viewport-frame]').dataset.viewportFrame = viewport;
 
@@ -255,7 +292,7 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         else delete root.dataset.theme;
         send({
           type: 'mix',
-          mix: { style: mix.style, color: mix.color, font: mix.font, overrides: overrides(parts, mix), theme, template, title: title() },
+          mix: { style: mix.style, color: mix.color, font: mix.font, overrides: overrides(parts, mix), theme, template },
         });
 
         const query = mixQuery(mix);
@@ -340,8 +377,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
       addEventListener('message', (e) => {
         if (e.origin !== location.origin) return;
         if (e.data?.type === 'ready') render();
-        if (e.data?.type === 'contrast') {
-          $('[data-contrast]').replaceChildren(
+        const readout = document.querySelector('[data-contrast]');
+        if (e.data?.type === 'contrast' && readout) {
+          readout.replaceChildren(
             ...(e.data.pairs as [string, number, number][]).map(([label, ratio, min]) => {
               const chip = document.createElement('span');
               chip.className = ratio >= min ? 'pass' : 'fail';
@@ -405,12 +443,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         background: var(--surface);
         border-right: 1px solid var(--outline);
       }
-      .panel-head h1 {
+      .panel h1 {
         font-size: 1.4rem;
         letter-spacing: -0.025em;
-      }
-      .mix-title {
-        color: var(--muted);
       }
       .group,
       .sub {
@@ -580,7 +615,9 @@ const startQuery = new URLSearchParams({ embed: '1', style: start.style, color: 
         gap: 0.5rem;
       }
       .rules {
-        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.9rem;
         font-size: 0.8rem;
       }
       .rules a {
