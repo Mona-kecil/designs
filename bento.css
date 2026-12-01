@@ -1,0 +1,251 @@
+/* Monotone Bento layout: page base, bento grid, tiles, controls. Requires tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Page */
+.page {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.page-head h1 {
+  font-size: clamp(1.4rem, 1.05rem + 1.4vw, 1.9rem);
+  letter-spacing: -0.025em;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Bento grid: 2 columns on phones, 4 from 1000px. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bento-gap);
+}
+@media (min-width: 1000px) {
+  .bento {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Tiles */
+.tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  padding: var(--tile-padding);
+  background: var(--surface);
+  border: 1px solid var(--tile-border);
+  border-radius: var(--tile-radius);
+}
+.tile-head {
+  display: grid;
+  gap: 0.15rem;
+}
+.tile-head h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.tile-head p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+/* Wide tiles are full width on phones; on desktop span-2 is half, span-4 is full. */
+.tile--span-2,
+.tile--span-4 {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1000px) {
+  .tile--span-2 {
+    grid-column: span 2;
+  }
+  .tile--tall {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 639px) {
+  .tile {
+    padding: 1.1rem;
+    border-radius: 1.15rem;
+  }
+}
+
+/* Headline tile: one large statement anchored to the bottom. */
+.tile--headline {
+  align-content: end;
+  background: var(--surface-2);
+}
+@media (min-width: 1000px) {
+  .tile--headline {
+    min-height: 12rem;
+  }
+}
+.headline {
+  font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Stat tile: label, big number, supporting figures. */
+.tile--stat {
+  align-content: space-between;
+  gap: 0.25rem;
+}
+.stat-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.stat-value {
+  margin-top: 0.75rem;
+  font-size: clamp(1.9rem, 1.5rem + 1.5vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-sub {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Segmented control (theme, density). */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.segmented button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 1.9rem;
+  padding: 0 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.segmented button:has(svg) {
+  padding: 0;
+}
+.segmented button:hover,
+.segmented button[aria-pressed='true'] {
+  color: var(--text);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+/* Disclosure */
+.fold {
+  border-top: 1px solid var(--border);
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.6rem 0.5rem;
+  margin-left: -0.5rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::before {
+  content: '';
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.1rem) rotate(-45deg);
+  transition: transform 0.15s;
+}
+.fold[open] > summary::before {
+  transform: translateY(-0.18rem) rotate(45deg);
+}
+.fold > summary:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* Density: data-view="advanced" on <html> reveals .advanced and hides .simple. */
+:root:not([data-view='advanced']) .advanced,
+:root[data-view='advanced'] .simple {
+  display: none !important;
+}
+:root[data-view='advanced'] .tile--grow {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
